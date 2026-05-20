@@ -28,7 +28,7 @@ jobs:
 
       - name: Run License Fixer
         run: |
-          python tools/fix_license_headers.py --apply .
+          python tools/fix_license_headers.py .
 
       - name: Commit and Push Changes
         run: |
