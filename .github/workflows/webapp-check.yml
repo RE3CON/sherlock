@@ -1,0 +1,41 @@
+name: Webapp Check
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'index.html'
+      - 'docs/index.html'
+      - 'package.json'
+      - 'scripts/check-webapp.mjs'
+      - '.github/workflows/webapp-check.yml'
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+permissions:
+  contents: read
+
+jobs:
+  check-webapp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          check-latest: true
+
+      - name: Print Node version
+        run: |
+          node --version
+          npm --version
+
+      - name: Run webapp checks
+        run: npm run check
