@@ -15,6 +15,7 @@ on:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  CLEANUP_TRIGGER_REVISION: '2'
 
 permissions:
   actions: write
