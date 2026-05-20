@@ -1,0 +1,59 @@
+name: Cleanup Failed Workflow Runs
+
+on:
+  push:
+    branches: [ master, main ]
+    paths:
+      - '.github/workflows/cleanup-failed-runs.yml'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Maximum failed workflow runs to delete'
+        required: false
+        default: '100'
+        type: string
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cleanup-failed-runs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete failed workflow runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          LIMIT: ${{ inputs.limit || '100' }}
+        run: |
+          set -euo pipefail
+          echo "Deleting up to ${LIMIT} failed workflow run(s) from ${REPO}"
+
+          gh run list \
+            --repo "${REPO}" \
+            --status failure \
+            --limit "${LIMIT}" \
+            --json databaseId,url,workflowName,conclusion,createdAt \
+            --jq '.[] | @base64' | while read -r encoded; do
+              run_json=$(printf '%s' "$encoded" | base64 -d)
+              run_id=$(printf '%s' "$run_json" | jq -r '.databaseId')
+              run_url=$(printf '%s' "$run_json" | jq -r '.url')
+              workflow=$(printf '%s' "$run_json" | jq -r '.workflowName')
+
+              if [ -z "$run_id" ] || [ "$run_id" = "null" ]; then
+                continue
+              fi
+
+              if [ "$run_id" = "${GITHUB_RUN_ID}" ]; then
+                echo "Skipping current cleanup run ${run_id}"
+                continue
+              fi
+
+              echo "Deleting failed run ${run_id} (${workflow}) ${run_url}"
+              gh api \
+                --method DELETE \
+                "/repos/${REPO}/actions/runs/${run_id}"
+            done
+
+          echo "Cleanup complete."
