@@ -1,0 +1,23 @@
+{
+  "name": "re3con-sherlock-webapp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static operator webapp GUI for the RE3CON Sherlock fork.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "node scripts/check-webapp.mjs",
+    "check:webapp": "node scripts/check-webapp.mjs",
+    "serve": "python3 -m http.server 8080"
+  },
+  "keywords": [
+    "osint",
+    "sherlock",
+    "re3con",
+    "github-pages",
+    "static-webapp"
+  ],
+  "license": "MIT"
+}
