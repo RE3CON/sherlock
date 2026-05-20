@@ -91,6 +91,74 @@ false-negative checks.
 because the available signatures produced unreliable false positives. Do not
 expect Facebook coverage from this fork.
 
+## Licensing and upstream lineage
+
+`MIT, inherited from upstream` means this repository is derived from the
+upstream Sherlock Project and keeps the same MIT license terms.
+
+- Upstream repository: <https://github.com/sherlock-project/sherlock>
+- Upstream site: <https://sherlockproject.xyz/>
+- License file in this fork: [`LICENSE`](LICENSE)
+
+In software development, **upstream** is the original parent project from which a
+fork or derivative repository is created. This fork inherits upstream code,
+project structure, detection logic, and site catalog data, then adds scoped
+RE3CON changes on top.
+
+The MIT license is permissive. It allows use, copying, modification,
+redistribution, sublicensing, and commercial use, provided the original copyright
+notice and license notice are preserved in copies or substantial portions of the
+software.
+
+Several unrelated projects also use the name `Sherlock`. Repository name alone
+should not be used as a license or lineage reference; always verify the exact
+repository and its `LICENSE` file.
+
+## OSINT workflow integration
+
+This fork is intended as an enrichment component for lawful OSINT correlation
+workflows. Sherlock can help discover where a username or handle appears across
+public profile endpoints.
+
+Typical investigative inputs include:
+
+- usernames
+- aliases
+- support handles
+- account identifiers
+- email prefixes
+- merchant or storefront usernames
+
+Example:
+
+```bash
+sherlock target_username
+```
+
+The output should be treated as leads for correlation, not attribution. A
+Sherlock hit means a username appears to be registered or reachable on a site; it
+does not prove that a specific person controls the account, owns related
+infrastructure, or participated in any activity under investigation.
+
+Recommended evidence workflow:
+
+1. Collect identifiers from lawful public sources such as corporate records,
+   complaint portals, archived pages, public social profiles, support channels,
+   and merchant-facing material.
+2. Run targeted Sherlock pivots against specific identifiers.
+3. Correlate results with independent evidence such as account age, naming
+   patterns, public metadata, infrastructure reuse, payment descriptors, or
+   archived records.
+4. Classify findings before publication or escalation:
+   - **Confirmed** — independently verified records or primary-source evidence.
+   - **Strong indicator** — repeated cross-platform reuse or corroborated
+     overlap.
+   - **Weak indicator** — isolated observations or single-source claims.
+   - **Open hypothesis** — unverified relationships requiring more evidence.
+
+Sherlock assists discovery. It does not establish identity, ownership, intent,
+criminality, or network membership on its own.
+
 ## Safety and ethics
 
 Sherlock is an OSINT tool. The results it produces are username matches against
