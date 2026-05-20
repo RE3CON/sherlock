@@ -5,6 +5,10 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+concurrency:
+  group: enforce-license-headers-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   enforce-licenses:
     runs-on: ubuntu-latest
