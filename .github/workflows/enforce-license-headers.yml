@@ -1,0 +1,40 @@
+name: Enforce License Headers
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  enforce-licenses:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Run License Fixer
+        run: |
+          python tools/fix_license_headers.py --apply .
+
+      - name: Commit and Push Changes
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+          git add .
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: automatically enforce MIT license headers"
+            git push
+          else
+            echo "All files are compliant. No changes needed."
+          fi
