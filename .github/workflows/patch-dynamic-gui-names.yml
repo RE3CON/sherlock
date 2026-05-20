@@ -1,0 +1,66 @@
+name: Patch Dynamic GUI Names
+
+on:
+  push:
+    branches: [ master, main ]
+    paths:
+      - '.github/workflows/patch-dynamic-gui-names.yml'
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Patch GUI
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          old_defaults = "const defaults={username:'',sites:'',timeout:'60',nsfw:false,print_all:false,extra_args:'',case_id:'',analyst:'',notes:'',selected:['GitHub','GitConnected','Stocktwits','mastodon.online']};"
+          new_defaults = "const defaults={username:'',sites:'',timeout:'60',nsfw:false,print_all:false,extra_args:'',case_id:'',analyst:'',notes:'',source_query:'',selected:[]};"
+
+          old_srcs = "const srcs=['GitHub','Twitter','GitConnected','Steemit','Stocktwits','mastodon.online','Reddit','Instagram','TikTok','YouTube','Telegram','Keybase','GitLab','Bitbucket','Medium','Dev.to','HackerNews'];"
+          new_srcs = "let srcs=[];async function loadSources(){try{const r=await fetch('sherlock_project/resources/data.json',{cache:'no-store'});const d=await r.json();srcs=Object.keys(d).filter(k=>!k.startsWith('$')&&d[k]&&!d[k].isNSFW).sort((a,b)=>a.localeCompare(b));}catch(e){srcs=[];console.warn('source catalog unavailable',e)}}"
+
+          for name in ['index.html', 'docs/index.html']:
+              p = Path(name)
+              s = p.read_text(encoding='utf-8')
+              s = s.replace(old_defaults, new_defaults)
+              s = s.replace(old_srcs, new_srcs)
+              s = s.replace("p.push(q(state.username||'<username>'));", "p.push(q(state.username.trim()||'[required]'));")
+              s = s.replace("JSON.stringify(i.username||'<username>')", "JSON.stringify(i.username.trim()||'[required]')")
+              s = s.replace('placeholder="alice bob target"', 'placeholder="Enter username(s)"')
+              s = s.replace('placeholder="GitHub Twitter GitConnected"', 'placeholder="Dynamic source names from catalog"')
+              s = s.replace('placeholder="--proxy socks5://127.0.0.1:9050"', 'placeholder="Optional Sherlock CLI arguments"')
+              s = s.replace("nav();render();show('dashboard');", "loadSources().then(()=>{nav();render();show('dashboard')});")
+
+              start = s.find("function renderSources(){")
+              end = s.find("function renderArtifacts(){")
+              if start != -1 and end != -1:
+                  render_sources = """function renderSources(){const query=(state.source_query||'').toLowerCase().trim();const visible=srcs.filter(s=>!query||s.toLowerCase().includes(query));sources.innerHTML=`<div class=\"card\"><h2>Source Filters</h2><p>${srcs.length} public sources loaded dynamically from sherlock_project/resources/data.json.</p><label>Search sources</label><input data-bind=\"source_query\" placeholder=\"Type to filter public sources\"><div class=\"actions\"><button class=\"primary\" onclick=\"state.sites=state.selected.join(' ');save();show('run')\">Use selected</button><button onclick=\"state.selected=[];state.sites='';save();renderSources()\">Clear selected</button><button class=\"blue\" onclick=\"state.selected=visible.slice(0,50);state.sites=state.selected.join(' ');save();show('run')\">Use first 50 matches</button></div><p>${visible.length} matching source(s). ${state.selected.length} selected.</p><div class=\"grid\">${visible.slice(0,300).map(s=>`<label class=\"check\"><input data-src=\"${esc(s)}\" type=\"checkbox\" ${state.selected.includes(s)?'checked':''}>${esc(s)}</label>`).join('')}</div>${visible.length>300?'<p class=\"notice\">Showing first 300 matches. Type more to narrow the source list.</p>':''}</div>`;bind();document.querySelectorAll('[data-src]').forEach(c=>c.onchange=()=>{let s=c.dataset.src;if(c.checked&&!state.selected.includes(s))state.selected.push(s);if(!c.checked)state.selected=state.selected.filter(x=>x!==s);save();refreshLivePreviews()})}\n"""
+                  s = s[:start] + render_sources + s[end:]
+              p.write_text(s, encoding='utf-8')
+          PY
+
+      - name: Commit changes
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html docs/index.html
+          if ! git diff --staged --quiet; then
+            git commit -m "fix: use dynamic source names without samples"
+            git push
+          else
+            echo "No changes needed"
+          fi
