@@ -1,0 +1,72 @@
+name: Patch GUI Input Errors
+
+on:
+  push:
+    branches: [ master, main ]
+    paths:
+      - '.github/workflows/patch-gui-input-errors.yml'
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+permissions:
+  contents: write
+
+jobs:
+  patch-gui:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Patch GUI input handling
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          files = [Path('index.html'), Path('docs/index.html')]
+          for path in files:
+              text = path.read_text(encoding='utf-8')
+
+              text = text.replace(
+                  "function report(){return `# Sherlock OSINT Run Report",
+                  "function reportText(){return `# Sherlock OSINT Run Report"
+              )
+              text = text.replace("copy(report())", "copy(reportText())")
+              text = text.replace("download('sherlock-report.md',report(),'text/markdown')", "download('sherlock-report.md',reportText(),'text/markdown')")
+              text = text.replace("${esc(report())}", "${esc(reportText())}")
+              text = text.replace("report_section=report;report_section.innerHTML=", "document.getElementById('report').innerHTML=")
+
+              text = text.replace(
+                  "e.oninput=e.onchange=()=>{state[k]=e.type==='checkbox'?e.checked:e.value;save();render(false)}",
+                  "e.oninput=e.onchange=()=>{state[k]=e.type==='checkbox'?e.checked:e.value;save();refreshLivePreviews()}"
+              )
+
+              marker = "function nav(active='dashboard')"
+              helper = "function refreshLivePreviews(){const w=document.querySelector('#run pre:nth-of-type(1)');const c=document.querySelector('#run pre:nth-of-type(2)');const g=document.querySelector('#run pre:nth-of-type(3)');if(w)w.textContent=JSON.stringify(inputs(),null,2);if(c)c.textContent=cli();if(g)g.textContent=gh();const r=document.querySelector('#report pre');if(r)r.textContent=reportText()}\n"
+              if "function refreshLivePreviews()" not in text:
+                  text = text.replace(marker, helper + marker)
+
+              path.write_text(text, encoding='utf-8')
+          PY
+
+      - name: Validate webapp smoke checks
+        run: |
+          npm run check
+
+      - name: Commit patched GUI
+        shell: bash
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html docs/index.html
+          if ! git diff --staged --quiet; then
+            git commit -m "fix: stabilize GUI input handling"
+            git push
+          else
+            echo "GUI files already patched."
+          fi
