@@ -1,0 +1,85 @@
+name: Patch GUI Source Catalog
+
+on:
+  push:
+    branches: [ master, main ]
+    paths:
+      - '.github/workflows/patch-source-catalog.yml'
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+permissions:
+  contents: write
+
+jobs:
+  patch-source-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Generate GUI source catalog from Sherlock data
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          data_path = Path('sherlock_project/resources/data.json')
+          data = json.loads(data_path.read_text(encoding='utf-8'))
+
+          sources = []
+          for name, meta in data.items():
+              if name.startswith('$'):
+                  continue
+              if isinstance(meta, dict) and meta.get('isNSFW'):
+                  continue
+              sources.append(name)
+          sources = sorted(set(sources), key=lambda s: s.lower())
+
+          srcs_js = 'const srcs=' + json.dumps(sources, ensure_ascii=False, separators=(',', ':')) + ';'
+
+          new_render_sources = r'''function renderSources(){
+  const query=(state.source_query||'').toLowerCase().trim();
+  const visible=srcs.filter(s=>!query||s.toLowerCase().includes(query));
+  sources.innerHTML=`<div class="card"><h2>Source Filters</h2><p>Search the public Sherlock catalog, select exact site names, then send them to the Run Builder. ${srcs.length} public sources loaded from sherlock_project/resources/data.json.</p><label>Search sources</label><input data-bind="source_query" placeholder="github, code, forum, mastodon, art, crypto"><div class="actions"><button class="primary" onclick="state.sites=state.selected.join(' ');save();show('run')">Use selected</button><button onclick="state.selected=[];state.sites='';save();renderSources()">Clear selected</button><button class="blue" onclick="state.selected=visible.slice(0,50);state.sites=state.selected.join(' ');save();show('run')">Use first 50 matches</button></div><p>${visible.length} matching source(s). ${state.selected.length} selected.</p><div class="grid">${visible.slice(0,300).map(s=>`<label class="check"><input data-src="${esc(s)}" type="checkbox" ${state.selected.includes(s)?'checked':''}>${esc(s)}</label>`).join('')}</div>${visible.length>300?'<p class="notice">Showing first 300 matches. Type more to narrow the source list.</p>':''}</div>`;
+  bind();
+  document.querySelectorAll('[data-src]').forEach(c=>c.onchange=()=>{let s=c.dataset.src;if(c.checked&&!state.selected.includes(s))state.selected.push(s);if(!c.checked)state.selected=state.selected.filter(x=>x!==s);save();refreshLivePreviews()})
+}
+'''
+
+          for file_name in ['index.html', 'docs/index.html']:
+              path = Path(file_name)
+              text = path.read_text(encoding='utf-8')
+
+              text = re.sub(r"const srcs=\[[^\n]*?\];", srcs_js, text)
+              text = re.sub(r"function renderSources\(\)\{.*?\}\nfunction renderArtifacts\(\)", new_render_sources + "function renderArtifacts()", text, flags=re.S)
+
+              if 'source_query' not in text:
+                  text = text.replace("notes:'',selected:", "notes:'',source_query:'',selected:")
+
+              path.write_text(text, encoding='utf-8')
+
+          print(f'Loaded {len(sources)} public sources into GUI catalog')
+          PY
+
+      - name: Run webapp checks
+        run: npm run check
+
+      - name: Commit GUI source catalog update
+        shell: bash
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html docs/index.html
+          if ! git diff --staged --quiet; then
+            git commit -m "fix: sync GUI source search with Sherlock catalog"
+            git push
+          else
+            echo "Source catalog already synced."
+          fi
