@@ -20,6 +20,8 @@ concurrency:
   group: release-v1.0.3-clients
   cancel-in-progress: false
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 jobs:
   webapp:
     name: Package static webapp client
@@ -156,6 +158,8 @@ jobs:
         run: |
           python -m pip install --upgrade pip setuptools wheel
           python -m pip install .
+          python -m pip uninstall -y tomli
+          python -m pip install --no-binary :all: tomli
           python -m pip install --upgrade pyinstaller
 
       - name: Create launcher
@@ -174,7 +178,7 @@ jobs:
       - name: Build portable executable package
         shell: pwsh
         run: |
-          pyinstaller --onefile --name sherlock --collect-data sherlock_project release-build\re3con_sherlock.py
+          pyinstaller --onefile --name sherlock --collect-data sherlock_project --collect-all tomli --hidden-import tomli release-build\re3con_sherlock.py
           New-Item -ItemType Directory -Force -Path package\re3con-sherlock-windows-x64-v1.0.3 | Out-Null
           Copy-Item dist\sherlock.exe package\re3con-sherlock-windows-x64-v1.0.3\sherlock.exe
           @'
@@ -193,7 +197,9 @@ jobs:
         shell: pwsh
         run: |
           package\re3con-sherlock-windows-x64-v1.0.3\sherlock.exe --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           package\re3con-sherlock-windows-x64-v1.0.3\sherlock.exe --help | Select-Object -First 20
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v6

@@ -82,6 +82,22 @@ Generate structured local output:
 sherlock --csv --xlsx --folderoutput results target_username
 ```
 
+## Releases and Execution
+
+Downloadable release assets provide alternative execution paths:
+
+- **Browser GUI**: Static browser GUI. Run locally or load from the release ZIP.
+- **Android WebView APK**: Android app wrapper for the GUI.
+- **Windows x64 portable executable**: Portable client for Windows (`sherlock.exe`).
+- **Python client ZIP**: Portable bundle for manual execution.
+
+**Official upstream install**:
+```bash
+pipx install sherlock-project
+```
+
+*Disclaimer: Sherlock results are OSINT leads, not proof of identity or attribution.*
+
 ## Operator GUI
 
 Live GUI:

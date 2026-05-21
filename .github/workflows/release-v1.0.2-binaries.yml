@@ -16,6 +16,8 @@ concurrency:
   group: release-v1.0.2-binaries-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 jobs:
   windows-x64:
     name: Build Windows x64 portable ZIP
