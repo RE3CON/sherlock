@@ -2004,6 +2004,12 @@
     "urlMain": "https://pornhub.com/",
     "username_claimed": "blue"
   },
+  "Poshmark": {
+    "errorType": "status_code",
+    "url": "https://poshmark.com/closet/{}",
+    "urlMain": "https://poshmark.com/",
+    "username_claimed": "poshmark"
+  },
   "ProductHunt": {
     "errorType": "status_code",
     "url": "https://www.producthunt.com/@{}",
