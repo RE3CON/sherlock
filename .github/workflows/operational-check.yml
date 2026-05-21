@@ -1,0 +1,76 @@
+name: Operational Check
+
+on:
+  push:
+    branches: [ master, main ]
+    paths:
+      - '.github/workflows/operational-check.yml'
+      - '.github/workflows/manual-run.yml'
+      - 'index.html'
+      - 'docs/index.html'
+      - 'package.json'
+      - 'scripts/check-webapp.mjs'
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+permissions:
+  contents: read
+
+jobs:
+  operational-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          check-latest: true
+
+      - name: Verify package metadata
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path('sherlock_project/resources/data.json').read_text(encoding='utf-8'))
+          sources = [k for k, v in data.items() if not k.startswith('$') and isinstance(v, dict)]
+          if len(sources) < 300:
+              raise SystemExit(f'Expected large Sherlock catalog, got {len(sources)} sources')
+          print(f'Sherlock catalog sources: {len(sources)}')
+          PY
+
+      - name: Verify webapp smoke checks
+        run: npm run check
+
+      - name: Install official Sherlock package with pipx
+        run: |
+          python -m pip install --upgrade pip pipx
+          python -m pipx install sherlock-project
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Verify Sherlock CLI is operational
+        run: |
+          sherlock --version
+          sherlock --help | head -40
+
+      - name: Verify manual workflow file exists
+        run: |
+          test -f .github/workflows/manual-run.yml
+          grep -q 'workflow_dispatch' .github/workflows/manual-run.yml
+          grep -q 'sherlock' .github/workflows/manual-run.yml
+
+      - name: Verify GUI has runner and catalog support
+        run: |
+          grep -q 'manual-run.yml' index.html
+          grep -q 'sherlock_project/resources/data.json' index.html
+          grep -q 'manual-run.yml' docs/index.html
+          grep -q 'sherlock_project/resources/data.json' docs/index.html
