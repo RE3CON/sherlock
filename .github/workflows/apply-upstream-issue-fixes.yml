@@ -1,0 +1,221 @@
+name: Apply Selected Upstream Issue Fixes
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master, main ]
+    paths:
+      - '.github/workflows/apply-upstream-issue-fixes.yml'
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+permissions:
+  contents: write
+
+jobs:
+  apply-fixes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          check-latest: true
+
+      - name: Apply logical fixes from upstream open issues
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          sherlock = Path('sherlock_project/sherlock.py')
+          text = sherlock.read_text(encoding='utf-8')
+
+          old_timeout = '''    float_value = float(value)
+
+    if float_value <= 0:
+        raise ArgumentTypeError(
+            f"Invalid timeout value: {value}. Timeout must be a positive number."
+        )
+'''
+          new_timeout = '''    try:
+        float_value = float(value)
+    except (TypeError, ValueError):
+        raise ArgumentTypeError(
+            f"Invalid timeout value: {value}. Timeout must be a positive number."
+        ) from None
+
+    if float_value <= 0:
+        raise ArgumentTypeError(
+            f"Invalid timeout value: {value}. Timeout must be a positive number."
+        )
+'''
+          if old_timeout in text:
+              text = text.replace(old_timeout, new_timeout)
+
+          old_xlsx = '''                if response_time_s is None:
+                    response_time_s.append("")
+                else:
+                    response_time_s.append(results[site]["status"].query_time)
+'''
+          new_xlsx = '''                query_time = results[site]["status"].query_time
+                if query_time is None:
+                    response_time_s.append("")
+                else:
+                    response_time_s.append(query_time)
+'''
+          if old_xlsx in text:
+              text = text.replace(old_xlsx, new_xlsx)
+
+          old_message_guard = '''                if "message" in error_type:
+                    # error_flag True denotes no error found in the HTML
+                    # error_flag False denotes error found in the HTML
+                    error_flag = True
+'''
+          new_message_guard = '''                if "message" in error_type:
+                    # Avoid false positives when a message-based detector receives
+                    # an upstream failure page instead of the expected site body.
+                    # Without this guard, intermittent 5xx responses that omit
+                    # the configured errorMsg can be incorrectly marked CLAIMED.
+                    if not (200 <= r.status_code < 300):
+                        query_status = QueryStatus.UNKNOWN
+                        error_context = f"Unexpected HTTP status {r.status_code} for message detector"
+                        error_flag = None
+                    else:
+                        # error_flag True denotes no error found in the HTML
+                        # error_flag False denotes error found in the HTML
+                        error_flag = True
+'''
+          if old_message_guard in text:
+              text = text.replace(old_message_guard, new_message_guard)
+              text = text.replace('''                    errors = net_info.get("errorMsg")
+                    # errors will hold the error message
+''', '''                    if error_flag is None:
+                        pass
+                    else:
+                        errors = net_info.get("errorMsg")
+                    # errors will hold the error message
+''')
+              text = text.replace('''                    if isinstance(errors, str):
+                        # Checks if the error message is in the HTML
+''', '''                    if error_flag is None:
+                        pass
+                    elif isinstance(errors, str):
+                        # Checks if the error message is in the HTML
+''')
+              text = text.replace('''                    if error_flag:
+                        query_status = QueryStatus.CLAIMED
+                    else:
+                        query_status = QueryStatus.AVAILABLE
+''', '''                    if error_flag is None:
+                        pass
+                    elif error_flag:
+                        query_status = QueryStatus.CLAIMED
+                    else:
+                        query_status = QueryStatus.AVAILABLE
+''')
+
+          sherlock.write_text(text, encoding='utf-8')
+
+          sites = Path('sherlock_project/sites.py')
+          sites_text = sites.read_text(encoding='utf-8')
+          old_remote_error = '''            if response.status_code != 200:
+                raise FileNotFoundError(f"Bad response while accessing "
+                                        f"data file URL '{data_file_path}'."
+                                        )
+            try:
+                site_data = response.json()
+            except Exception as error:
+                raise ValueError(
+                    f"Problem parsing json contents at '{data_file_path}':  {error}."
+                )
+'''
+          new_remote_error = '''            if response.status_code != 200:
+                local_fallback = Path(__file__).resolve().parent / "resources" / "data.json"
+                if data_file_path == MANIFEST_URL and local_fallback.exists():
+                    with open(local_fallback, "r", encoding="utf-8") as file:
+                        site_data = json.load(file)
+                else:
+                    raise FileNotFoundError(f"Bad response while accessing "
+                                            f"data file URL '{data_file_path}'."
+                                            )
+            else:
+                try:
+                    site_data = response.json()
+                except Exception as error:
+                    if data_file_path == MANIFEST_URL:
+                        local_fallback = Path(__file__).resolve().parent / "resources" / "data.json"
+                        if local_fallback.exists():
+                            with open(local_fallback, "r", encoding="utf-8") as file:
+                                site_data = json.load(file)
+                        else:
+                            raise ValueError(
+                                f"Problem parsing json contents at '{data_file_path}':  {error}."
+                            )
+                    else:
+                        raise ValueError(
+                            f"Problem parsing json contents at '{data_file_path}':  {error}."
+                        )
+'''
+          if 'from pathlib import Path' not in sites_text:
+              sites_text = sites_text.replace('import secrets\n', 'import secrets\nfrom pathlib import Path\n')
+          if old_remote_error in sites_text:
+              sites_text = sites_text.replace(old_remote_error, new_remote_error)
+          sites.write_text(sites_text, encoding='utf-8')
+
+          data_path = Path('sherlock_project/resources/data.json')
+          data = json.loads(data_path.read_text(encoding='utf-8'))
+          removed = []
+          for name in ['Heavy-R', 'ChaturBate', 'ArtStation']:
+              if name in data:
+                  data.pop(name)
+                  removed.append(name)
+          if removed:
+              data_path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+              print('Removed false-positive-prone targets:', ', '.join(removed))
+          PY
+
+      - name: Syntax check patched Python files
+        run: |
+          python -m py_compile sherlock_project/sherlock.py sherlock_project/sites.py
+
+      - name: Smoke test timeout parser
+        run: |
+          set +e
+          python -m sherlock_project.sherlock --timeout abc testuser > timeout.out 2>&1
+          code=$?
+          set -e
+          test "$code" -ne 0
+          grep -qi "invalid timeout" timeout.out
+
+      - name: Validate local manifest loads
+        run: |
+          python - <<'PY'
+          from sherlock_project.sites import SitesInformation
+          sites = SitesInformation('sherlock_project/resources/data.json', honor_exclusions=False)
+          names = sites.site_name_list()
+          assert len(names) > 300, len(names)
+          for removed in ['Heavy-R', 'ChaturBate', 'ArtStation']:
+              assert removed not in names, removed
+          print(f'Loaded {len(names)} sites from local manifest')
+          PY
+
+      - name: Commit fixes
+        shell: bash
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add sherlock_project/sherlock.py sherlock_project/sites.py sherlock_project/resources/data.json
+          if ! git diff --staged --quiet; then
+            git commit -m "fix: apply selected upstream Sherlock issue fixes"
+            git push
+          else
+            echo "Selected upstream issue fixes already applied."
+          fi
