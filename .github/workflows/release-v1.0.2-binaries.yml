@@ -1,0 +1,213 @@
+name: Build v1.0.2 Binary Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master, main ]
+    paths:
+      - '.github/workflows/release-v1.0.2-binaries.yml'
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  RELEASE_TAG: v1.0.2
+
+permissions:
+  contents: write
+
+jobs:
+  windows-x64:
+    name: Build Windows x64 portable ZIP
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller sherlock-project
+
+      - name: Create launcher
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-build | Out-Null
+          @'
+          import sys
+          from sherlock_project.sherlock import main
+
+          if __name__ == "__main__":
+              sys.exit(main())
+          '@ | Set-Content -Path release-build\re3con_sherlock.py -Encoding UTF8
+
+      - name: Build executable
+        shell: pwsh
+        run: |
+          pyinstaller --onefile --name sherlock.exe release-build\re3con_sherlock.py
+          New-Item -ItemType Directory -Force -Path package\re3con-sherlock-windows-x64 | Out-Null
+          Copy-Item dist\sherlock.exe package\re3con-sherlock-windows-x64\sherlock.exe
+          @'
+          RE3CON Sherlock Windows x64
+
+          Usage:
+            sherlock.exe target_username
+            sherlock.exe --site GitHub --site Reddit target_username
+            sherlock.exe --csv --xlsx --folderoutput results target_username
+
+          Results are leads, not attribution. Verify independently.
+          '@ | Set-Content -Path package\re3con-sherlock-windows-x64\README.txt -Encoding UTF8
+          Compress-Archive -Path package\re3con-sherlock-windows-x64 -DestinationPath re3con-sherlock-windows-x64-v1.0.2.zip -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: re3con-sherlock-windows-x64-v1.0.2
+          path: re3con-sherlock-windows-x64-v1.0.2.zip
+
+  android-webview:
+    name: Build Android WebView APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generate Android project files
+        shell: bash
+        run: |
+          mkdir -p android/app/src/main/java/org/re3con/sherlockoperator
+          mkdir -p android/app/src/main/res/values
+          cat > android/app/src/main/res/values/styles.xml <<'EOF'
+          <resources>
+              <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar" />
+          </resources>
+          EOF
+          cat > android/app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application android:theme="@style/AppTheme" android:label="RE3CON Sherlock Operator" android:usesCleartextTraffic="false" android:allowBackup="false">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+          cat > android/app/src/main/java/org/re3con/sherlockoperator/MainActivity.java <<'EOF'
+          package org.re3con.sherlockoperator;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+
+          public class MainActivity extends Activity {
+              private WebView webView;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  webView = new WebView(this);
+                  setContentView(webView);
+                  WebSettings settings = webView.getSettings();
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  webView.setWebViewClient(new WebViewClient());
+                  webView.loadUrl("https://re3con.github.io/sherlock/");
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (webView != null && webView.canGoBack()) {
+                      webView.goBack();
+                  } else {
+                      super.onBackPressed();
+                  }
+              }
+          }
+          EOF
+
+      - name: Build debug APK with test signature
+        shell: bash
+        working-directory: android
+        run: |
+          gradle wrapper --gradle-version 8.10.2
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../re3con-sherlock-operator-android-webview-v1.0.2-test-signed.apk
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: re3con-sherlock-operator-android-webview-v1.0.2-test-signed
+          path: re3con-sherlock-operator-android-webview-v1.0.2-test-signed.apk
+
+  publish-release:
+    name: Publish v1.0.2 release assets
+    needs: [windows-x64, android-webview]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          cat > RELEASE_NOTES.md <<'EOF'
+          # RE3CON Sherlock v1.0.2
+
+          Binary release for operating Sherlock with a GUI wrapper and portable Windows executable.
+
+          ## Assets
+
+          - `re3con-sherlock-operator-android-webview-v1.0.2-test-signed.apk`
+            - Android WebView APK for the RE3CON Sherlock Operator GUI.
+            - Test-signed debug APK for validation.
+          - `re3con-sherlock-windows-x64-v1.0.2.zip`
+            - Portable Windows x64 ZIP containing `sherlock.exe`.
+
+          ## Verified usage
+
+          Official CLI install path remains:
+
+          ```bash
+          pipx install sherlock-project
+          sherlock target_username
+          ```
+
+          ## Notes
+
+          Sherlock is username-based OSINT. Results are leads, not attribution.
+          Verify every hit independently before reporting.
+          EOF
+
+          if git ls-remote --tags https://github.com/${GITHUB_REPOSITORY}.git "refs/tags/${RELEASE_TAG}" | grep -q "${RELEASE_TAG}"; then
+            echo "Tag exists: ${RELEASE_TAG}"
+          else
+            gh api --method POST "/repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/tags/${RELEASE_TAG}" -f sha="${GITHUB_SHA}"
+          fi
+
+          if gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release edit "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --title "RE3CON Sherlock ${RELEASE_TAG}" --notes-file RELEASE_NOTES.md
+          else
+            gh release create "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --title "RE3CON Sherlock ${RELEASE_TAG}" --notes-file RELEASE_NOTES.md
+          fi
+
+          find release-assets -type f -maxdepth 3 -print
+          gh release upload "${RELEASE_TAG}" release-assets/**/* --repo "${GITHUB_REPOSITORY}" --clobber
