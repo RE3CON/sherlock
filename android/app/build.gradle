@@ -4,12 +4,12 @@ plugins {
 
 android {
     namespace 'org.re3con.sherlockoperator'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId 'org.re3con.sherlockoperator'
         minSdk 23
-        targetSdk 35
+        targetSdk 36
         versionCode 102
         versionName '1.0.2'
     }
