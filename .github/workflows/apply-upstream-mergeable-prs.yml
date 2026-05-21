@@ -2,21 +2,11 @@ name: Apply Mergeable Upstream PRs
 
 on:
   workflow_dispatch:
-    inputs:
-      limit:
-        description: 'Maximum upstream PRs to inspect'
-        required: false
-        default: '100'
-        type: string
-      dry_run:
-        description: 'Test merges without pushing changes'
-        required: false
-        default: false
-        type: boolean
   push:
     branches: [ master, main ]
     paths:
       - '.github/workflows/apply-upstream-mergeable-prs.yml'
+      - 'tools/apply_upstream_prs.py'
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -26,7 +16,7 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: apply-upstream-mergeable-prs-${{ github.ref }}
+  group: apply-upstream-mergeable-prs
   cancel-in-progress: false
 
 jobs:
@@ -58,98 +48,7 @@ jobs:
           git remote add upstream https://github.com/sherlock-project/sherlock.git || true
           git fetch upstream master --tags
 
-      - name: Discover and merge clean upstream PRs
+      - name: Apply safe upstream PRs
         env:
           GH_TOKEN: ${{ github.token }}
-          LIMIT: ${{ inputs.limit || '100' }}
-          DRY_RUN: ${{ inputs.dry_run || 'false' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          BASE_SHA=$(git rev-parse HEAD)
-          REPORT="UPSTREAM_PR_MERGE_REPORT.md"
-
-          cat > "$REPORT" <<'EOF'
-          # Upstream PR Merge Report
-
-          Source repository: `sherlock-project/sherlock`
-          Target fork: `RE3CON/sherlock`
-
-          This report is generated automatically. A PR is applied only if it can be fetched, merged without conflicts, and pass local smoke checks.
-
-          | PR | Title | Result |
-          |---:|---|---|
-          EOF
-
-          gh pr list \
-            --repo sherlock-project/sherlock \
-            --state open \
-            --limit "$LIMIT" \
-            --json number,title,isDraft \
-            --jq '.[] | select(.isDraft | not) | @base64' > /tmp/upstream_prs.txt
-
-          MERGED=0
-          SKIPPED=0
-
-          while IFS= read -r encoded; do
-            [ -z "$encoded" ] && continue
-            number=$(printf '%s' "$encoded" | base64 -d | jq -r '.number')
-            title=$(printf '%s' "$encoded" | base64 -d | jq -r '.title' | tr '\n|\r' '   ')
-            before=$(git rev-parse HEAD)
-
-            echo "Inspecting upstream PR #${number}: ${title}"
-            if ! git fetch upstream "pull/${number}/head:upstream-pr-${number}"; then
-              echo "| #${number} | ${title} | skipped: fetch failed |" >> "$REPORT"
-              SKIPPED=$((SKIPPED+1))
-              continue
-            fi
-
-            if git merge --no-ff --no-edit "upstream-pr-${number}"; then
-              if python -m compileall -q sherlock_project; then
-                if [ -f package.json ]; then
-                  npm run check
-                fi
-                echo "| #${number} | ${title} | merged |" >> "$REPORT"
-                MERGED=$((MERGED+1))
-              else
-                echo "Local checks failed after PR #${number}; reverting merge."
-                git reset --hard "$before"
-                echo "| #${number} | ${title} | skipped: checks failed |" >> "$REPORT"
-                SKIPPED=$((SKIPPED+1))
-              fi
-            else
-              echo "Conflict or merge failure on PR #${number}; skipping."
-              git merge --abort || true
-              git reset --hard "$before"
-              echo "| #${number} | ${title} | skipped: conflict or merge failure |" >> "$REPORT"
-              SKIPPED=$((SKIPPED+1))
-            fi
-          done < /tmp/upstream_prs.txt
-
-          cat >> "$REPORT" <<EOF
-
-          ## Summary
-
-          - Merged: ${MERGED}
-          - Skipped: ${SKIPPED}
-          - Base SHA: ${BASE_SHA}
-          - Final SHA before report commit: $(git rev-parse HEAD)
-          EOF
-
-          git add "$REPORT"
-          if ! git diff --staged --quiet; then
-            git commit -m "docs: record upstream PR merge attempt"
-          fi
-
-          if [ "$DRY_RUN" = "true" ]; then
-            echo "Dry run requested; resetting to base and not pushing."
-            git reset --hard "$BASE_SHA"
-            cat "$REPORT" || true
-            exit 0
-          fi
-
-          if [ "$(git rev-parse HEAD)" != "$BASE_SHA" ]; then
-            git push origin HEAD:${GITHUB_REF_NAME}
-          else
-            echo "No mergeable upstream PRs were applied."
-          fi
+        run: python tools/apply_upstream_prs.py --limit 100
