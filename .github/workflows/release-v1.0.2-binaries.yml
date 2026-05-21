@@ -6,10 +6,8 @@ on:
     branches: [ master, main ]
     paths:
       - '.github/workflows/release-v1.0.2-binaries.yml'
-
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  RELEASE_TAG: v1.0.2
+      - 'android/build.gradle'
+      - 'android/app/build.gradle'
 
 permissions:
   contents: write
@@ -24,18 +22,19 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
-          python-version: '3.12'
+          python-version: '3.13'
+          check-latest: true
 
       - name: Install build dependencies
         shell: pwsh
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install pyinstaller sherlock-project
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install --upgrade pyinstaller sherlock-project
 
       - name: Create launcher
         shell: pwsh
@@ -75,7 +74,7 @@ jobs:
           package\re3con-sherlock-windows-x64\sherlock.exe --help | Select-Object -First 20
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: re3con-sherlock-windows-x64-v1.0.2
           path: re3con-sherlock-windows-x64-v1.0.2.zip
@@ -86,18 +85,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.10.2'
+          gradle-version: current
 
       - name: Generate Android project files
         shell: bash
@@ -165,7 +164,7 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk ../re3con-sherlock-operator-android-webview-v1.0.2-test-signed.apk
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: re3con-sherlock-operator-android-webview-v1.0.2-test-signed
           path: re3con-sherlock-operator-android-webview-v1.0.2-test-signed.apk
@@ -177,13 +176,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           path: release-assets
 
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: v1.0.2
         shell: bash
         run: |
           set -euo pipefail
