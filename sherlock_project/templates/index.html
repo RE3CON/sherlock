@@ -4,58 +4,426 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sherlock Web UI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f0f0f; color: #e0e0e0; min-height: 100vh; }
-        .container { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
-        h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; color: #fff; }
-        .subtitle { color: #888; margin-bottom: 32px; }
-        .search-box { display: flex; gap: 12px; margin-bottom: 24px; }
-        .search-box input { flex: 1; padding: 12px 16px; border-radius: 8px; border: 1px solid #333; background: #1a1a1a; color: #fff; font-size: 1rem; }
-        .search-box input:focus { outline: none; border-color: #555; }
-        .search-box button { padding: 12px 24px; border-radius: 8px; border: none; background: #e63946; color: #fff; font-weight: 600; cursor: pointer; font-size: 1rem; }
-        .search-box button:hover { background: #c1121f; }
-        .search-box button:disabled { opacity: 0.5; cursor: not-allowed; }
-        .results { display: grid; gap: 12px; }
-        .result-card { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 8px; background: #1a1a1a; border: 1px solid #2a2a2a; }
-        .result-card .status-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
-        .status-claimed { background: rgba(230, 57, 70, 0.15); color: #e63946; }
-        .status-available { background: rgba(76, 175, 80, 0.15); color: #4caf50; }
-        .status-unknown { background: rgba(255, 193, 7, 0.15); color: #ffc107; }
-        .status-illegal, .status-waf { background: rgba(158, 158, 158, 0.15); color: #9e9e9e; }
-        .result-card .info { flex: 1; }
-        .result-card .site-name { font-weight: 600; color: #fff; }
-        .result-card .site-url { font-size: 0.8rem; color: #666; margin-top: 2px; }
-        .result-card .site-status { font-size: 0.85rem; font-weight: 500; margin-top: 4px; }
-        .result-card .site-status.claimed { color: #e63946; }
-        .result-card .site-status.available { color: #4caf50; }
-        .result-card .site-status.unknown { color: #ffc107; }
-        .result-card .response-time { font-size: 0.75rem; color: #555; }
-        .spinner { border: 3px solid #333; border-top: 3px solid #e63946; border-radius: 50%; width: 24px; height: 24px; animation: spin 0.8s linear infinite; }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        .loading { display: none; justify-content: center; padding: 40px; }
-        .loading.active { display: flex; }
-        .summary { margin-bottom: 16px; padding: 14px 18px; border-radius: 8px; background: #1a1a1a; border: 1px solid #2a2a2a; display: flex; gap: 24px; }
-        .summary-item { text-align: center; }
-        .summary-item .num { font-size: 1.5rem; font-weight: 700; }
-        .summary-item .label { font-size: 0.8rem; color: #666; }
-        .summary-item .num.claimed { color: #e63946; }
-        .summary-item .num.available { color: #4caf50; }
-        .summary-item .num.unknown { color: #ffc107; }
-        .error-msg { background: rgba(230, 57, 70, 0.1); border: 1px solid rgba(230, 57, 70, 0.3); border-radius: 8px; padding: 16px; color: #e63946; }
+        :root {
+            --bg-color: #060913;
+            --bg-gradient: radial-gradient(circle at 0% 0%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                           radial-gradient(circle at 100% 100%, rgba(6, 182, 212, 0.12) 0%, transparent 50%),
+                           #060913;
+            --card-bg: rgba(13, 20, 38, 0.6);
+            --card-bg-hover: rgba(18, 28, 51, 0.75);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-color-focus: rgba(99, 102, 241, 0.5);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            
+            --color-primary: #6366f1;
+            --color-primary-glow: rgba(99, 102, 241, 0.35);
+            --color-secondary: #06b6d4;
+            --color-secondary-glow: rgba(6, 182, 212, 0.35);
+            --color-success: #10b981;
+            --color-success-glow: rgba(16, 185, 129, 0.2);
+            --color-warning: #f59e0b;
+            --color-warning-glow: rgba(245, 158, 11, 0.2);
+            --color-danger: #ef4444;
+            --color-danger-glow: rgba(239, 68, 68, 0.2);
+            
+            --transition-base: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-bounce: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            --border-radius-lg: 20px;
+            --border-radius-md: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            padding: 60px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 24px;
+        }
+
+        .brand-icon {
+            background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px var(--color-primary-glow);
+            flex-shrink: 0;
+        }
+
+        .brand-info h1 {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 2.2rem;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #ffffff, #a5b4fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1.2;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-top: 2px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 12px;
+            position: relative;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-md);
+            padding: 8px;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: var(--transition-base);
+        }
+
+        .search-box:focus-within {
+            border-color: var(--border-color-focus);
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.15);
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 12px 16px;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+            font-size: 1.05rem;
+            font-family: inherit;
+        }
+
+        .search-box input:focus {
+            outline: none;
+        }
+
+        .search-box button {
+            padding: 12px 28px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(135deg, var(--color-primary), #4f46e5);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            box-shadow: 0 4px 15px var(--color-primary-glow);
+            transition: var(--transition-base);
+            font-family: inherit;
+        }
+
+        .search-box button:hover {
+            background: linear-gradient(135deg, #818cf8, #4f46e5);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+            transform: translateY(-1px);
+        }
+
+        .search-box button:active {
+            transform: translateY(0);
+        }
+
+        .search-box button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .loading {
+            display: none;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: flex;
+        }
+
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.05);
+            border-top: 3px solid var(--color-secondary);
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            animation: spin 0.8s linear infinite;
+            box-shadow: 0 0 15px var(--color-secondary-glow);
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 8px;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .summary-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-md);
+            padding: 20px;
+            text-align: center;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            transition: var(--transition-base);
+        }
+
+        .summary-card:hover {
+            background: var(--card-bg-hover);
+            transform: translateY(-2px);
+        }
+
+        .summary-card .num {
+            font-size: 2.2rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 4px;
+        }
+
+        .summary-card .label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+        }
+
+        .summary-card .num.claimed {
+            color: var(--color-danger);
+            text-shadow: 0 0 15px var(--color-danger-glow);
+        }
+
+        .summary-card .num.available {
+            color: var(--color-success);
+            text-shadow: 0 0 15px var(--color-success-glow);
+        }
+
+        .summary-card .num.unknown {
+            color: var(--color-warning);
+            text-shadow: 0 0 15px var(--color-warning-glow);
+        }
+
+        .results {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-card {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px;
+            border-radius: var(--border-radius-md);
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            transition: var(--transition-base);
+        }
+
+        .result-card:hover {
+            background: var(--card-bg-hover);
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .result-card .status-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            font-weight: bold;
+            flex-shrink: 0;
+            transition: var(--transition-base);
+        }
+
+        .status-claimed {
+            background: rgba(239, 68, 68, 0.12);
+            color: var(--color-danger);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            box-shadow: inset 0 0 8px rgba(239, 68, 68, 0.05);
+        }
+
+        .status-available {
+            background: rgba(16, 185, 129, 0.12);
+            color: var(--color-success);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            box-shadow: inset 0 0 8px rgba(16, 185, 129, 0.05);
+        }
+
+        .status-unknown, .status-illegal, .status-waf {
+            background: rgba(245, 158, 11, 0.12);
+            color: var(--color-warning);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            box-shadow: inset 0 0 8px rgba(245, 158, 11, 0.05);
+        }
+
+        .result-card .info {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .result-card .site-name {
+            font-weight: 700;
+            color: var(--text-primary);
+            font-size: 1.05rem;
+        }
+
+        .result-card .site-url-link {
+            font-size: 0.8rem;
+            color: var(--color-secondary);
+            text-decoration: none;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            transition: var(--transition-base);
+        }
+
+        .result-card .site-url-link:hover {
+            color: var(--text-primary);
+            text-shadow: 0 0 8px var(--color-secondary-glow);
+        }
+
+        .result-card .site-status {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            margin-top: 4px;
+        }
+
+        .result-card .site-status.claimed { color: var(--color-danger); }
+        .result-card .site-status.available { color: var(--color-success); }
+        .result-card .site-status.unknown,
+        .result-card .site-status.illegal,
+        .result-card .site-status.waf { color: var(--color-warning); }
+
+        .result-card .response-time {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .error-msg {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: var(--border-radius-md);
+            padding: 16px;
+            color: #fca5a5;
+            font-weight: 500;
+            text-align: center;
+            box-shadow: 0 8px 24px rgba(239, 68, 68, 0.1);
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @media (max-width: 600px) {
+            .summary {
+                grid-template-columns: 1fr;
+            }
+            .search-box {
+                flex-direction: column;
+                background: transparent;
+                border: none;
+                padding: 0;
+                box-shadow: none;
+            }
+            .search-box input {
+                background: var(--card-bg);
+                border: 1px solid var(--border-color);
+                border-radius: var(--border-radius-md);
+                padding: 14px 16px;
+                margin-bottom: 8px;
+            }
+            .search-box button {
+                width: 100%;
+                padding: 14px;
+            }
+        }
     </style>
 </head>
 <body>
 <div class="container">
-    <h1>Sherlock</h1>
-    <p class="subtitle">Find usernames across social networks</p>
+    <header>
+        <div class="brand-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+        </div>
+        <div class="brand-info">
+            <h1>Sherlock</h1>
+            <p class="subtitle">Find usernames across social networks</p>
+        </div>
+    </header>
+    
     <div class="search-box">
         <input type="text" id="username" placeholder="Enter username to search..." autocomplete="off" />
         <button id="searchBtn" onclick="doSearch()">Search</button>
     </div>
-    <div class="loading" id="loading"><div class="spinner"></div></div>
+    
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+    </div>
+    
     <div id="results"></div>
 </div>
+
 <script>
 async function doSearch() {
     const username = document.getElementById('username').value.trim();
@@ -80,23 +448,31 @@ async function doSearch() {
             return;
         }
         const counts = {claimed: 0, available: 0, unknown: 0};
-        data.results.forEach(r => { if (counts[r.status] !== undefined) counts[r.status]++; });
+        data.results.forEach(r => { 
+            let s = r.status;
+            if (s !== 'claimed' && s !== 'available') s = 'unknown';
+            if (counts[s] !== undefined) counts[s]++; 
+        });
         resultsEl.innerHTML = `
         <div class="summary">
-            <div class="summary-item"><div class="num claimed">${counts.claimed}</div><div class="label">Found</div></div>
-            <div class="summary-item"><div class="num available">${counts.available}</div><div class="label">Available</div></div>
-            <div class="summary-item"><div class="num unknown">${counts.unknown}</div><div class="label">Unknown</div></div>
+            <div class="summary-card"><div class="num claimed">${counts.claimed}</div><div class="label">Found</div></div>
+            <div class="summary-card"><div class="num available">${counts.available}</div><div class="label">Available</div></div>
+            <div class="summary-card"><div class="num unknown">${counts.unknown}</div><div class="label">Unknown</div></div>
         </div>
-        <div class="results">${data.results.map(r => `
+        <div class="results">${data.results.map(r => {
+            const url = r.url_user || r.site_url_user || '#';
+            const statusLabel = r.status.charAt(0).toUpperCase() + r.status.slice(1);
+            return `
             <div class="result-card">
                 <div class="status-icon status-${r.status}">${r.status === 'claimed' ? '✓' : r.status === 'available' ? '✗' : '?'}</div>
                 <div class="info">
                     <div class="site-name">${r.site_name}</div>
-                    <div class="site-url">${r.site_url_user}</div>
-                    <div class="site-status ${r.status}">${r.status.charAt(0).toUpperCase() + r.status.slice(1)}</div>
+                    <a href="${url}" target="_blank" class="site-url-link">${url === '#' ? 'N/A' : url}</a>
+                    <div class="site-status ${r.status}">${statusLabel}</div>
                 </div>
                 <div class="response-time">${r.response_time ? r.response_time.toFixed(3) + 's' : ''}</div>
-            </div>`).join('')}
+            </div>`;
+        }).join('')}
         </div>`;
     } catch(e) {
         loading.classList.remove('active');
