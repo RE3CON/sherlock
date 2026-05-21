@@ -36,11 +36,14 @@ classifiers = [
     "Topic :: Security"
 ]
 homepage = "https://re3con.github.io/sherlock/"
-repository = "https://re3con.github.io/sherlock/"
+repository = "https://github.com/RE3CON/sherlock"
 
 
 [tool.poetry.urls]
-"Bug Tracker" = "https://re3con.github.io/sherlock/"
+"Bug Tracker" = "https://github.com/RE3CON/sherlock/issues"
+"Upstream" = "https://github.com/sherlock-project/sherlock"
+"Documentation" = "https://sherlockproject.xyz/"
+"Operator GUI" = "https://re3con.github.io/sherlock/"
 
 [tool.poetry.dependencies]
 python = "^3.9"
