@@ -1,173 +1,212 @@
 # Sherlock (RE3CON fork)
 
-- Project site: <https://re3con.github.io/sherlock/>
-- Operator GUI: <https://re3con.github.io/sherlock/>
-- Releases and downloads: <https://re3con.github.io/sherlock/>
+- Project site / Operator GUI: <https://re3con.github.io/sherlock/>
+- Repository: <https://github.com/RE3CON/sherlock>
+- Manual runner: <https://github.com/RE3CON/sherlock/actions/workflows/manual-run.yml>
+- Releases: <https://github.com/RE3CON/sherlock/releases>
+- Upstream: <https://github.com/sherlock-project/sherlock>
 
-OSINT username enumeration across 400+ social networks. This repository is a fork
-of the upstream Sherlock Project, maintained for operational use and continuous
-improvements to the source manifest.
+Sherlock is a username-based OSINT tool. You provide one or more handles, and
+Sherlock checks whether public profiles exist for those exact usernames across a
+large community-maintained catalog of social networks, forums, developer sites,
+gaming platforms, creative communities, and international services.
 
-The fork tracks upstream and adds:
+This repository is a RE3CON-maintained fork of the upstream Sherlock Project. It
+keeps the working upstream package flow while adding operational workflow support,
+GitHub Actions execution, a static operator GUI, result artifacts, and source
+manifest improvements.
 
-- A GitHub Actions workflow (**Manual Sherlock Run**) for executing username
-  enumeration directly from the repository UI, with multi-format result artifacts.
-- Additional username sources contributed on top of upstream: **GitConnected**,
-  **Steemit**, **Stocktwits**, and **mastodon.online**.
-- Workflow and packaging fixes.
-- A static operator webapp GUI published at <https://re3con.github.io/sherlock/>.
+## Verified working advantages
+
+- **Open source and free:** Sherlock is community-driven and does not require a
+  commercial people-search subscription.
+- **Username-focused and fast:** it checks a supplied handle against hundreds of
+  public profile endpoints.
+- **Large source catalog:** the real catalog is stored in
+  `sherlock_project/resources/data.json`.
+- **CLI-first and reproducible:** the reliable install path is
+  `pipx install sherlock-project`.
+- **Privacy-aware local mode:** local CLI runs stay on the operator machine.
+- **Proxy/Tor compatible by CLI:** advanced operators can pass supported Sherlock
+  network options through the normal CLI or `extra_args` field.
+- **GitHub Actions mode:** this fork can run Sherlock from the repository UI and
+  publish downloadable artifacts.
+- **Operator GUI:** <https://re3con.github.io/sherlock/> helps build inputs,
+  source filters, commands, and report notes.
+
+## Caveats
+
+- **Strictly username-based:** Sherlock does not search by real name, phone
+  number, or email address.
+- **No identity proof:** a matching username does not prove who controls the
+  account.
+- **Username collisions are common:** common handles can produce unrelated hits
+  across many sites.
+- **Manual verification required:** treat every result as a lead until confirmed
+  with independent evidence.
 
 ## Installation
 
-Preferred upstream-compatible package install:
+The verified upstream-compatible install command is:
 
 ```bash
 pipx install sherlock-project
 sherlock --version
 ```
 
-## Running searches via the GitHub Action
+If `pipx` is not installed:
 
-This fork ships a `workflow_dispatch` job, **Manual Sherlock Run**
-(`.github/workflows/manual-run.yml`), that runs Sherlock on GitHub-hosted
-infrastructure and uploads results as a build artifact. No local installation
-is needed.
+```bash
+python -m pip install --user pipx
+python -m pipx ensurepath
+pipx install sherlock-project
+```
 
-### Triggering a run
-
-1. Open the project site: <https://re3con.github.io/sherlock/>.
-2. Use the **Run Builder** to prepare workflow inputs.
-3. Open the live GitHub Actions runner from the GUI.
-4. When the run finishes, download the `sherlock-results-*` artifact from the
-   run summary.
-
-### Inputs
-
-| Input        | Required | Default | Description                                                                 |
-|--------------|----------|---------|-----------------------------------------------------------------------------|
-| `username`   | yes      | —       | One or more usernames to search for. Separate multiple with spaces.         |
-| `sites`      | no       | (all)   | Space-separated site names to restrict the search to.                       |
-| `timeout`    | no       | `60`    | Per-request timeout in seconds.                                             |
-| `nsfw`       | no       | `false` | Include NSFW sites in the search.                                           |
-| `print_all`  | no       | `false` | Include sites where the username was **not** found in the output.           |
-| `extra_args` | no       | `""`    | Additional raw CLI arguments forwarded to `sherlock`.                       |
-
-### Output artifacts
-
-Each run produces a single artifact, `sherlock-results-<tag>-<run_id>`, retained
-for 14 days. It contains:
-
-- `summary.txt` — captured stdout/stderr of the Sherlock run.
-- `<username>.csv` — Sherlock's native CSV report.
-- `<username>.xlsx` — Sherlock's native Excel report.
-- `<username>.json` — JSON conversion of the CSV.
-
-## Added sources in this fork
-
-On top of upstream's manifest, this fork adds detectors for:
-
-- **GitConnected** — developer community profiles.
-- **Steemit** — Steem-blockchain blogging platform profiles.
-- **Stocktwits** — retail-investor social network profiles.
-- **mastodon.online** — the flagship mastodon.online Mastodon instance.
-
-All four use HTTP `status_code` detection, require no API keys, and were
-validated against the upstream false-positive and false-negative checks.
-
-## Licensing and upstream lineage
-
-This fork keeps the same MIT license terms inherited from upstream.
-
-- Project site: <https://re3con.github.io/sherlock/>
-- Upstream reference: <https://re3con.github.io/sherlock/>
-- License reference: <https://re3con.github.io/sherlock/>
-
-The MIT license is permissive. It allows use, copying, modification,
-redistribution, sublicensing, and commercial use, provided the original copyright
-notice and license notice are preserved in copies or substantial portions of the
-software.
-
-## OSINT workflow integration
-
-This fork is intended as an enrichment component for lawful OSINT correlation
-workflows. Sherlock can help discover where a username or handle appears across
-public profile endpoints.
-
-Typical investigative inputs include:
-
-- usernames
-- aliases
-- support handles
-- account identifiers
-- email prefixes
-- merchant or storefront usernames
-
-Example:
+Run a local search:
 
 ```bash
 sherlock target_username
 ```
 
-The output should be treated as leads for correlation, not attribution. A
-Sherlock hit means a username appears to be registered or reachable on a site; it
-does not prove that a specific person controls the account, owns related
-infrastructure, or participated in any activity under investigation.
+Restrict to selected sites:
 
-Recommended evidence workflow:
+```bash
+sherlock --site GitHub --site Reddit target_username
+```
 
-1. Collect identifiers from lawful public sources.
-2. Run targeted Sherlock pivots against specific identifiers.
-3. Correlate results with independent evidence.
-4. Classify findings before publication or escalation:
-   - **Confirmed** — independently verified records or primary-source evidence.
-   - **Strong indicator** — repeated cross-platform reuse or corroborated overlap.
-   - **Weak indicator** — isolated observations or single-source claims.
-   - **Open hypothesis** — unverified relationships requiring more evidence.
+Generate structured local output:
 
-Sherlock assists discovery. It does not establish identity, ownership, intent,
-criminality, or network membership on its own.
+```bash
+sherlock --csv --xlsx --folderoutput results target_username
+```
+
+## Operator GUI
+
+Live GUI:
+
+<https://re3con.github.io/sherlock/>
+
+The GUI is a static browser helper. It does not secretly run scans or store
+searches. It helps prepare:
+
+- username inputs
+- source filters from the Sherlock catalog
+- equivalent CLI commands
+- GitHub CLI workflow commands
+- artifact review notes
+- Markdown report notes
+
+The actual remote scan is launched from GitHub Actions.
+
+## Running searches via GitHub Actions
+
+Workflow:
+
+<https://github.com/RE3CON/sherlock/actions/workflows/manual-run.yml>
+
+The workflow runs Sherlock on GitHub-hosted infrastructure and uploads results as
+an artifact. No local installation is required.
+
+### Inputs
+
+| Input        | Required | Default | Description                                                  |
+|--------------|----------|---------|--------------------------------------------------------------|
+| `username`   | yes      | —       | One or more usernames. Separate multiple values with spaces. |
+| `sites`      | no       | all     | Space-separated site names to restrict the search.           |
+| `timeout`    | no       | `60`    | Per-request timeout in seconds.                              |
+| `nsfw`       | no       | `false` | Include NSFW sites in the search.                            |
+| `print_all`  | no       | `false` | Include not-found sites in output.                           |
+| `extra_args` | no       | `""`    | Additional raw Sherlock CLI arguments.                       |
+
+### Artifacts
+
+Each run produces `sherlock-results-<tag>-<run_id>` with:
+
+- `summary.txt` — captured Sherlock output.
+- `<username>.csv` — CSV report.
+- `<username>.xlsx` — Excel report.
+- `<username>.json` — JSON rows converted from CSV.
+
+## Source catalog
+
+Sherlock's source catalog lives at:
+
+```text
+sherlock_project/resources/data.json
+```
+
+The GUI source picker should use that catalog rather than sample names. Source
+names passed to `--site` must match Sherlock's catalog names.
+
+## Added sources in this fork
+
+This fork adds or highlights additional sources on top of upstream, including:
+
+- **GitConnected**
+- **Steemit**
+- **Stocktwits**
+- **mastodon.online**
+
+## Webapp and Node checks
+
+Static GUI files:
+
+```text
+index.html
+docs/index.html
+```
+
+Run the webapp smoke check:
+
+```bash
+npm run check
+```
+
+The webapp check workflow uses Node.js 24 and sets:
+
+```yaml
+FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+```
+
+## License header automation
+
+Run the Python license helper from the repository root:
+
+```bash
+python tools/fix_license_headers.py .
+```
+
+The workflow `.github/workflows/enforce-license-headers.yml` can commit header
+updates automatically.
+
+## OSINT workflow integration
+
+Sherlock results are leads, not attribution. A hit means a username appears to be
+registered or reachable on a public endpoint. It does not prove identity,
+ownership, intent, or network membership.
+
+Recommended classification:
+
+- **confirmed** — independently verified account ownership or primary-source
+  evidence.
+- **strong_indication** — repeated cross-platform reuse or corroborated metadata.
+- **weak_indication** — isolated username match only.
+- **open** — requires manual verification.
+- **not_proven** — insufficient evidence.
 
 ## Safety and ethics
 
-Sherlock is an OSINT tool. The results it produces are username matches against
-public profile endpoints — a hit indicates that a username is registered on a
-site, not that any particular person owns that account. Use responsibly:
+Use Sherlock only for lawful OSINT and authorized investigations. Respect target
+platform terms, applicable law, privacy rules, and publication standards. Do not
+use username enumeration for harassment, stalking, doxxing, or harm.
 
-- Only enumerate identifiers you are authorized to investigate.
-- Comply with each target platform's Terms of Service and with applicable laws
-  and privacy regulations in your jurisdiction.
-- Do not use this tool to harass, stalk, dox, or otherwise harm individuals.
-- Treat results as leads, not conclusions — username collisions are common and
-  false positives do occur.
+## Upstream lineage
 
-## Downloads
+This fork is derived from the official Sherlock Project and keeps MIT licensing.
+No ownership of the upstream project is claimed.
 
-- Project downloads: <https://re3con.github.io/sherlock/>
-- Source archives: <https://re3con.github.io/sherlock/>
-- Per-run scan results: <https://re3con.github.io/sherlock/>
-
-## About this project
-
-This repository is a fork of the official **Sherlock Project**, maintained by
-**RE3CON** for operational use and incremental improvements. All project-facing
-links for this fork are centralized through the live project site:
-
-- Website: <https://re3con.github.io/sherlock/>
-- Repository: <https://re3con.github.io/sherlock/>
-- Release page: <https://re3con.github.io/sherlock/>
-- Actions runner: <https://re3con.github.io/sherlock/>
-- License: <https://re3con.github.io/sherlock/>
-
-No ownership of the upstream Sherlock Project is claimed. This fork exists to
-add scoped functionality on top of upstream and to publish that work under the
-same MIT license.
-
-## Links
-
-- Website: <https://re3con.github.io/sherlock/>
-- Repository: <https://re3con.github.io/sherlock/>
-- Team: <https://re3con.github.io/sherlock/>
-- About: <https://re3con.github.io/sherlock/>
-- Documentation: <https://re3con.github.io/sherlock/>
-- Downloads: <https://re3con.github.io/sherlock/>
-- License: <https://re3con.github.io/sherlock/>
+- Upstream repository: <https://github.com/sherlock-project/sherlock>
+- Upstream website: <https://sherlockproject.xyz/>
+- RE3CON fork: <https://github.com/RE3CON/sherlock>
+- RE3CON GUI: <https://re3con.github.io/sherlock/>
+- License: [`LICENSE`](LICENSE)
