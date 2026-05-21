@@ -1,3 +1,5 @@
+<img width="2172" height="724" alt="1000419908" src="https://github.com/user-attachments/assets/ea810f2a-8ce0-45df-aa72-836f66adb687" />
+
 # Sherlock (RE3CON fork)
 
 - Project site / Operator GUI: <https://re3con.github.io/sherlock/>
