@@ -1,0 +1,391 @@
+name: Build v1.0.3 Complete Client Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master, main ]
+    paths:
+      - '.github/workflows/release-v1.0.3-clients.yml'
+      - 'index.html'
+      - 'docs/index.html'
+      - 'package.json'
+      - 'scripts/check-webapp.mjs'
+      - 'sherlock_project/**'
+      - 'android/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-v1.0.3-clients
+  cancel-in-progress: false
+
+jobs:
+  webapp:
+    name: Package static webapp client
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          check-latest: true
+
+      - name: Check webapp
+        run: npm run check
+
+      - name: Build webapp package
+        run: |
+          set -euo pipefail
+          mkdir -p package/re3con-sherlock-webapp-v1.0.3
+          cp index.html package/re3con-sherlock-webapp-v1.0.3/index.html
+          cp vercel.json package/re3con-sherlock-webapp-v1.0.3/vercel.json 2>/dev/null || true
+          mkdir -p package/re3con-sherlock-webapp-v1.0.3/docs
+          cp docs/index.html package/re3con-sherlock-webapp-v1.0.3/docs/index.html
+          mkdir -p package/re3con-sherlock-webapp-v1.0.3/sherlock_project/resources
+          cp sherlock_project/resources/data.json package/re3con-sherlock-webapp-v1.0.3/sherlock_project/resources/data.json
+          cat > package/re3con-sherlock-webapp-v1.0.3/README.txt <<'EOF'
+          RE3CON Sherlock Webapp Client v1.0.3
+
+          Client-side static operator GUI.
+
+          Run locally:
+            python -m http.server 8080
+            open http://127.0.0.1:8080/
+
+          Live GUI:
+            https://re3con.github.io/sherlock/
+
+          The webapp prepares commands and workflow inputs. It does not run Python scans inside the browser.
+          EOF
+          cd package
+          zip -r ../re3con-sherlock-webapp-v1.0.3.zip re3con-sherlock-webapp-v1.0.3
+
+      - name: Upload webapp artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: re3con-sherlock-webapp-v1.0.3
+          path: re3con-sherlock-webapp-v1.0.3.zip
+          if-no-files-found: error
+
+  python-client:
+    name: Package portable Python client
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          check-latest: true
+
+      - name: Validate Python package
+        run: python -m compileall -q sherlock_project
+
+      - name: Build Python client package
+        run: |
+          set -euo pipefail
+          mkdir -p package/re3con-sherlock-python-client-v1.0.3
+          cp -r sherlock_project package/re3con-sherlock-python-client-v1.0.3/
+          cp pyproject.toml LICENSE README.md package/re3con-sherlock-python-client-v1.0.3/ 2>/dev/null || true
+          cat > package/re3con-sherlock-python-client-v1.0.3/run_sherlock.py <<'EOF'
+          #!/usr/bin/env python3
+          import sys
+          from sherlock_project.sherlock import main
+
+          if __name__ == "__main__":
+              result = main()
+              sys.exit(result if isinstance(result, int) else 0)
+          EOF
+          chmod +x package/re3con-sherlock-python-client-v1.0.3/run_sherlock.py
+          cat > package/re3con-sherlock-python-client-v1.0.3/install_client.sh <<'EOF'
+          #!/usr/bin/env sh
+          set -eu
+          python -m pip install --upgrade pip
+          python -m pip install certifi colorama PySocks requests requests-futures stem pandas openpyxl tomli
+          EOF
+          chmod +x package/re3con-sherlock-python-client-v1.0.3/install_client.sh
+          cat > package/re3con-sherlock-python-client-v1.0.3/README.txt <<'EOF'
+          RE3CON Sherlock Python Client v1.0.3
+
+          Linux/macOS/Termux style usage:
+            ./install_client.sh
+            python run_sherlock.py target_username
+            python run_sherlock.py --site GitHub --site Reddit target_username
+
+          Windows PowerShell usage:
+            python -m pip install certifi colorama PySocks requests requests-futures stem pandas openpyxl tomli
+            python run_sherlock.py target_username
+
+          Official upstream install alternative:
+            pipx install sherlock-project
+            sherlock target_username
+
+          Results are OSINT leads, not identity proof.
+          EOF
+          cd package
+          zip -r ../re3con-sherlock-python-client-v1.0.3.zip re3con-sherlock-python-client-v1.0.3
+
+      - name: Upload Python client artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: re3con-sherlock-python-client-v1.0.3
+          path: re3con-sherlock-python-client-v1.0.3.zip
+          if-no-files-found: error
+
+  windows-x64:
+    name: Build Windows x64 executable client
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          check-latest: true
+
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install .
+          python -m pip install --upgrade pyinstaller
+
+      - name: Create launcher
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-build | Out-Null
+          @'
+          import sys
+          from sherlock_project.sherlock import main
+
+          if __name__ == "__main__":
+              result = main()
+              sys.exit(result if isinstance(result, int) else 0)
+          '@ | Set-Content -Path release-build\re3con_sherlock.py -Encoding UTF8
+
+      - name: Build portable executable package
+        shell: pwsh
+        run: |
+          pyinstaller --onefile --name sherlock --collect-data sherlock_project release-build\re3con_sherlock.py
+          New-Item -ItemType Directory -Force -Path package\re3con-sherlock-windows-x64-v1.0.3 | Out-Null
+          Copy-Item dist\sherlock.exe package\re3con-sherlock-windows-x64-v1.0.3\sherlock.exe
+          @'
+          RE3CON Sherlock Windows x64 Client v1.0.3
+
+          Usage:
+            sherlock.exe target_username
+            sherlock.exe --site GitHub --site Reddit target_username
+            sherlock.exe --csv --xlsx --folderoutput results target_username
+
+          This is a portable client executable. Results are OSINT leads, not attribution.
+          '@ | Set-Content -Path package\re3con-sherlock-windows-x64-v1.0.3\README.txt -Encoding UTF8
+          Compress-Archive -Path package\re3con-sherlock-windows-x64-v1.0.3 -DestinationPath re3con-sherlock-windows-x64-v1.0.3.zip -Force
+
+      - name: Smoke test executable
+        shell: pwsh
+        run: |
+          package\re3con-sherlock-windows-x64-v1.0.3\sherlock.exe --version
+          package\re3con-sherlock-windows-x64-v1.0.3\sherlock.exe --help | Select-Object -First 20
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: re3con-sherlock-windows-x64-v1.0.3
+          path: re3con-sherlock-windows-x64-v1.0.3.zip
+          if-no-files-found: error
+
+  android-webview:
+    name: Build Android WebView APK client
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: current
+
+      - name: Generate Android WebView files
+        run: |
+          set -euo pipefail
+          mkdir -p android/app/src/main/java/org/re3con/sherlockoperator
+          mkdir -p android/app/src/main/res/values
+          cat > android/app/src/main/res/values/styles.xml <<'EOF'
+          <resources>
+              <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar" />
+          </resources>
+          EOF
+          cat > android/app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application android:theme="@style/AppTheme" android:label="RE3CON Sherlock" android:usesCleartextTraffic="false" android:allowBackup="false">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+          cat > android/app/src/main/java/org/re3con/sherlockoperator/MainActivity.java <<'EOF'
+          package org.re3con.sherlockoperator;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+
+          public class MainActivity extends Activity {
+              private WebView webView;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  webView = new WebView(this);
+                  setContentView(webView);
+                  WebSettings settings = webView.getSettings();
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  webView.setWebViewClient(new WebViewClient());
+                  webView.loadUrl("https://re3con.github.io/sherlock/");
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (webView != null && webView.canGoBack()) {
+                      webView.goBack();
+                  } else {
+                      super.onBackPressed();
+                  }
+              }
+          }
+          EOF
+
+      - name: Build test-signed debug APK
+        working-directory: android
+        run: |
+          gradle :app:assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk ../re3con-sherlock-android-webview-v1.0.3-test-signed.apk
+
+      - name: Upload Android artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: re3con-sherlock-android-webview-v1.0.3-test-signed
+          path: re3con-sherlock-android-webview-v1.0.3-test-signed.apk
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish v1.0.3 client release
+    needs: [webapp, python-client, windows-x64, android-webview]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v7
+        with:
+          path: release-assets
+
+      - name: Create checksums
+        run: |
+          set -euo pipefail
+          find release-assets -type f -print0 | sort -z | xargs -0 sha256sum > checksums.sha256
+          cp checksums.sha256 release-assets/checksums.sha256
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: v1.0.3
+        run: |
+          set -euo pipefail
+          cat > RELEASE_NOTES.md <<'EOF'
+          # RE3CON Sherlock v1.0.3 Complete Client Release
+
+          This release packages all practical client-side execution modes for the RE3CON Sherlock fork.
+
+          ## Assets
+
+          - `re3con-sherlock-webapp-v1.0.3.zip`
+            - Static browser/operator GUI.
+            - Run locally with `python -m http.server 8080` or use the live Pages/Vercel deployment.
+          - `re3con-sherlock-android-webview-v1.0.3-test-signed.apk`
+            - Android WebView APK for the GUI.
+            - Test-signed debug APK for validation and mobile operation.
+          - `re3con-sherlock-windows-x64-v1.0.3.zip`
+            - Portable Windows x64 package containing `sherlock.exe`.
+          - `re3con-sherlock-python-client-v1.0.3.zip`
+            - Portable Python client bundle with local run script.
+          - `checksums.sha256`
+            - SHA256 hashes for release assets.
+
+          ## Client-side execution paths
+
+          ### Browser GUI
+
+          ```bash
+          unzip re3con-sherlock-webapp-v1.0.3.zip
+          cd re3con-sherlock-webapp-v1.0.3
+          python -m http.server 8080
+          ```
+
+          Open `http://127.0.0.1:8080/`.
+
+          ### Android GUI
+
+          Install the APK on Android and open the RE3CON Sherlock app. It loads the hosted GUI.
+
+          ### Windows executable
+
+          ```powershell
+          sherlock.exe target_username
+          sherlock.exe --site GitHub --site Reddit target_username
+          ```
+
+          ### Python client
+
+          ```bash
+          ./install_client.sh
+          python run_sherlock.py target_username
+          ```
+
+          ### Official upstream package alternative
+
+          ```bash
+          pipx install sherlock-project
+          sherlock target_username
+          ```
+
+          ## Notes
+
+          Sherlock is username-based OSINT. Results are leads, not identity proof. Verify hits independently before reporting.
+          EOF
+
+          if git ls-remote --tags https://github.com/${GITHUB_REPOSITORY}.git "refs/tags/${RELEASE_TAG}" | grep -q "${RELEASE_TAG}"; then
+            echo "Tag exists: ${RELEASE_TAG}"
+          else
+            gh api --method POST "/repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/tags/${RELEASE_TAG}" -f sha="${GITHUB_SHA}"
+          fi
+
+          if gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release edit "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --title "RE3CON Sherlock ${RELEASE_TAG}" --notes-file RELEASE_NOTES.md
+          else
+            gh release create "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --title "RE3CON Sherlock ${RELEASE_TAG}" --notes-file RELEASE_NOTES.md
+          fi
+
+          mapfile -t files < <(find release-assets -type f)
+          gh release upload "${RELEASE_TAG}" "${files[@]}" --repo "${GITHUB_REPOSITORY}" --clobber
