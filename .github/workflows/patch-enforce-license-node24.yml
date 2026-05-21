@@ -1,0 +1,49 @@
+name: Patch Enforce License Node 24
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master, main ]
+    paths:
+      - '.github/workflows/patch-enforce-license-node24.yml'
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: true
+
+      - name: Patch enforce license workflow
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('.github/workflows/enforce-license-headers.yml')
+          text = path.read_text(encoding='utf-8')
+          text = text.replace('uses: actions/checkout@v4', 'uses: actions/checkout@v6')
+          text = text.replace('uses: actions/setup-python@v5', 'uses: actions/setup-python@v6')
+          text = text.replace("python-version: '3.x'", "python-version: '3.13'\n          check-latest: true")
+          if 'fetch-depth: 0' not in text:
+              text = text.replace('persist-credentials: true', 'persist-credentials: true\n          fetch-depth: 0')
+          path.write_text(text, encoding='utf-8')
+          PY
+
+      - name: Commit patch
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add .github/workflows/enforce-license-headers.yml
+          if ! git diff --staged --quiet; then
+            git commit -m "fix: update license workflow actions for Node 24"
+            git push
+          else
+            echo "License workflow already uses Node 24 actions."
+          fi
