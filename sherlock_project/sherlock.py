@@ -613,7 +613,7 @@ def handler(signal_received, frame):
     os._exit(0)
 
 
-def main():
+def real_main():
     parser = ArgumentParser(
         formatter_class=RawDescriptionHelpFormatter,
         description=f"{__longname__} (Version {__version__})",
@@ -1100,6 +1100,53 @@ def main():
 
         print()
     query_notify.finish()
+
+
+def main():
+    import sys
+    import shlex
+    if len(sys.argv) == 1:
+        print("=========================================")
+        print(f" Sherlock: Find Usernames Across Networks ")
+        print(f" Version: {__version__}")
+        print("=========================================")
+        print("Type usernames separated by spaces (e.g., 'user1 user2') to search.")
+        print("You can also specify options (e.g. '--nsfw', '--timeout 10').")
+        print("Type 'exit' or 'quit' to close.")
+        
+        while True:
+            try:
+                user_input = input("\nsherlock > ").strip()
+            except (KeyboardInterrupt, EOFError):
+                print("\nExiting...")
+                break
+            if not user_input:
+                continue
+            if user_input.lower() in ("exit", "quit", "q"):
+                break
+            
+            try:
+                args_list = shlex.split(user_input)
+            except ValueError as e:
+                print(f"Error parsing input: {e}")
+                continue
+            
+            if not args_list:
+                continue
+                
+            orig_argv = sys.argv
+            sys.argv = [orig_argv[0]] + args_list
+            try:
+                real_main()
+            except SystemExit as e:
+                if e.code != 0:
+                    print(f"Search exited with code {e.code}")
+            except Exception as e:
+                print(f"An error occurred: {e}")
+            finally:
+                sys.argv = orig_argv
+    else:
+        real_main()
 
 
 if __name__ == "__main__":
