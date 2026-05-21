@@ -14,6 +14,10 @@ env:
 permissions:
   contents: write
 
+concurrency:
+  group: release-v1.0.2-binaries-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   windows-x64:
     name: Build Windows x64 portable ZIP
@@ -42,13 +46,14 @@ jobs:
           from sherlock_project.sherlock import main
 
           if __name__ == "__main__":
-              sys.exit(main())
+              result = main()
+              sys.exit(result if isinstance(result, int) else 0)
           '@ | Set-Content -Path release-build\re3con_sherlock.py -Encoding UTF8
 
       - name: Build executable
         shell: pwsh
         run: |
-          pyinstaller --onefile --name sherlock.exe release-build\re3con_sherlock.py
+          pyinstaller --onefile --name sherlock --collect-data sherlock_project release-build\re3con_sherlock.py
           New-Item -ItemType Directory -Force -Path package\re3con-sherlock-windows-x64 | Out-Null
           Copy-Item dist\sherlock.exe package\re3con-sherlock-windows-x64\sherlock.exe
           @'
@@ -63,11 +68,18 @@ jobs:
           '@ | Set-Content -Path package\re3con-sherlock-windows-x64\README.txt -Encoding UTF8
           Compress-Archive -Path package\re3con-sherlock-windows-x64 -DestinationPath re3con-sherlock-windows-x64-v1.0.2.zip -Force
 
+      - name: Smoke test executable
+        shell: pwsh
+        run: |
+          package\re3con-sherlock-windows-x64\sherlock.exe --version
+          package\re3con-sherlock-windows-x64\sherlock.exe --help | Select-Object -First 20
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: re3con-sherlock-windows-x64-v1.0.2
           path: re3con-sherlock-windows-x64-v1.0.2.zip
+          if-no-files-found: error
 
   android-webview:
     name: Build Android WebView APK
@@ -81,6 +93,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
 
       - name: Generate Android project files
         shell: bash
@@ -144,8 +161,7 @@ jobs:
         shell: bash
         working-directory: android
         run: |
-          gradle wrapper --gradle-version 8.10.2
-          ./gradlew assembleDebug
+          gradle :app:assembleDebug --no-daemon --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk ../re3con-sherlock-operator-android-webview-v1.0.2-test-signed.apk
 
       - name: Upload artifact
@@ -153,6 +169,7 @@ jobs:
         with:
           name: re3con-sherlock-operator-android-webview-v1.0.2-test-signed
           path: re3con-sherlock-operator-android-webview-v1.0.2-test-signed.apk
+          if-no-files-found: error
 
   publish-release:
     name: Publish v1.0.2 release assets
@@ -169,6 +186,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
+          set -euo pipefail
           cat > RELEASE_NOTES.md <<'EOF'
           # RE3CON Sherlock v1.0.2
 
@@ -209,5 +227,9 @@ jobs:
             gh release create "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --title "RE3CON Sherlock ${RELEASE_TAG}" --notes-file RELEASE_NOTES.md
           fi
 
-          find release-assets -type f -maxdepth 3 -print
-          gh release upload "${RELEASE_TAG}" release-assets/**/* --repo "${GITHUB_REPOSITORY}" --clobber
+          mapfile -t files < <(find release-assets -type f)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No release assets found" >&2
+            exit 1
+          fi
+          gh release upload "${RELEASE_TAG}" "${files[@]}" --repo "${GITHUB_REPOSITORY}" --clobber
