@@ -1104,6 +1104,13 @@ def real_main():
 
 def main():
     import sys
+    if sys.platform == "win32":
+        import asyncio
+        try:
+            asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+        except AttributeError:
+            pass
+
     import shlex
     if len(sys.argv) == 1:
         print("=========================================")
