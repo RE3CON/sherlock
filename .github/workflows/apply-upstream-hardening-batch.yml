@@ -1,0 +1,128 @@
+name: Apply Broad Upstream Issue Hardening Batch
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master, main ]
+    paths:
+      - '.github/workflows/apply-upstream-hardening-batch.yml'
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+permissions:
+  contents: write
+
+jobs:
+  harden:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          check-latest: true
+
+      - name: Apply broad upstream issue hardening
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          p = Path('sherlock_project/sherlock.py')
+          s = p.read_text(encoding='utf-8')
+
+          # #2756: exit more cleanly on Ctrl-C while worker threads are shutting down.
+          s = s.replace(
+              'def handler(signal_received, frame):\n    """Exit gracefully without throwing errors\n\n    Source: https://www.devdungeon.com/content/python-catch-sigint-ctrl-c\n    """\n    sys.exit(0)\n',
+              'def handler(signal_received, frame):\n    """Exit promptly on Ctrl-C without noisy thread shutdown tracebacks."""\n    print("\\nInterrupted by user.", file=sys.stderr)\n    os._exit(130)\n'
+          )
+
+          # #2059 / #2797 partial: configurable worker count without replacing engine.
+          if 'workers: int | None = None' not in s:
+              s = s.replace(
+                  '    timeout: int = 60,\n) -> dict[str, dict[str, str | QueryResult]]:',
+                  '    timeout: int = 60,\n    workers: int | None = None,\n) -> dict[str, dict[str, str | QueryResult]]:'
+              )
+              s = s.replace(
+                  '    # Limit number of workers to 20.\n    # This is probably vastly overkill.\n    if len(site_data) >= 20:\n        max_workers = 20\n    else:\n        max_workers = len(site_data)\n',
+                  '    # Default remains conservative, but operators can tune concurrency.\n    if workers is None:\n        max_workers = min(20, len(site_data))\n    else:\n        max_workers = max(1, min(int(workers), len(site_data)))\n'
+              )
+              s = s.replace(
+                  '    parser.add_argument(\n        "--timeout",',
+                  '    parser.add_argument(\n        "--workers",\n        action="store",\n        metavar="WORKERS",\n        dest="workers",\n        type=int,\n        default=None,\n        help="Maximum concurrent worker threads. Default: min(20, number of sites).",\n    )\n    parser.add_argument(\n        "--no-update-check",\n        action="store_true",\n        dest="no_update_check",\n        default=False,\n        help="Skip the remote update check at startup.",\n    )\n\n    parser.add_argument(\n        "--timeout",'
+              )
+              s = s.replace(
+                  '            timeout=args.timeout,\n        )',
+                  '            timeout=args.timeout,\n            workers=args.workers,\n        )'
+              )
+
+          # #1897 / #2026: optional update check avoids startup delay/offline noise.
+          if 'if not args.no_update_check:' not in s:
+              s = s.replace(
+                  '    # Check for newer version of Sherlock. If it exists, let the user know about it\n    try:\n        latest_release_raw = requests.get(forge_api_latest_release, timeout=10).text\n        latest_release_json = json_loads(latest_release_raw)\n        latest_remote_tag = latest_release_json["tag_name"]\n\n        if latest_remote_tag[1:] != __version__:\n            print(\n                f"Update available! {__version__} --> {latest_remote_tag[1:]}"\n                f"\\n{latest_release_json[\'html_url\']}"\n            )\n\n    except Exception as error:\n        print(f"A problem occurred while checking for an update: {error}")\n',
+                  '    # Check for newer version of Sherlock unless disabled for offline/scripted runs.\n    if not args.no_update_check:\n        try:\n            latest_release_raw = requests.get(forge_api_latest_release, timeout=5).text\n            latest_release_json = json_loads(latest_release_raw)\n            latest_remote_tag = latest_release_json["tag_name"]\n\n            if latest_remote_tag[1:] != __version__:\n                print(\n                    f"Update available! {__version__} --> {latest_remote_tag[1:]}"\n                    f"\\n{latest_release_json[\'html_url\']}"\n                )\n\n        except Exception as error:\n            print(f"A problem occurred while checking for an update: {error}")\n'
+              )
+
+          # #2693 / #2402 / #2155: suggest close site names and alias X to Twitter.
+          if 'SITE_ALIASES = {' not in s:
+              s = s.replace('checksymbols = ["_", "-", "."]\n', 'checksymbols = ["_", "-", "."]\n\nSITE_ALIASES = {"x": "Twitter", "x.com": "Twitter"}\n')
+          if 'from difflib import get_close_matches' not in s:
+              s = s.replace('import re\n', 'import re\nfrom difflib import get_close_matches\n')
+          s = s.replace(
+              '        for site in args.site_list:\n            counter = 0\n            for existing_site in site_data_all:\n                if site.lower() == existing_site.lower():',
+              '        for site in args.site_list:\n            site = SITE_ALIASES.get(site.casefold(), site)\n            counter = 0\n            for existing_site in site_data_all:\n                if site.lower() == existing_site.lower():'
+          )
+          s = s.replace(
+              '        if site_missing:\n            print(f"Error: Desired sites not found: {\', \'.join(site_missing)}.")\n',
+              '        if site_missing:\n            print(f"Error: Desired sites not found: {\', \'.join(site_missing)}.")\n            for missing in site_missing:\n                raw = missing.strip("\'")\n                suggestions = get_close_matches(raw, site_data_all.keys(), n=5, cutoff=0.55)\n                if suggestions:\n                    print(f"Closest supported sites for {raw}: {\', \'.join(suggestions)}")\n'
+          )
+
+          # #1949 / #2025: create output parent directories when possible.
+          if 'def ensure_parent_dir' not in s:
+              s = s.replace(
+                  'def handler(signal_received, frame):',
+                  'def ensure_parent_dir(file_path):\n    """Create parent directories for output files when a parent path is supplied."""\n    parent = os.path.dirname(os.path.abspath(file_path))\n    if parent:\n        os.makedirs(parent, exist_ok=True)\n\n\ndef handler(signal_received, frame):'
+              )
+          s = s.replace(
+              '            with open(result_file, "w", encoding="utf-8") as file:',
+              '            ensure_parent_dir(result_file)\n            with open(result_file, "w", encoding="utf-8") as file:'
+          )
+          s = s.replace(
+              '            with open(result_file, "w", newline="", encoding="utf-8") as csv_report:',
+              '            ensure_parent_dir(result_file)\n            with open(result_file, "w", newline="", encoding="utf-8") as csv_report:'
+          )
+
+          # #2628 / #2734 / Cloudflare/WAF class: header-based WAF challenge detection.
+          if "cf-mitigated" not in s:
+              s = s.replace(
+                  '        elif any(hitMsg in r.text for hitMsg in WAFHitMsgs):\n            query_status = QueryStatus.WAF\n',
+                  '        elif any(hitMsg in r.text for hitMsg in WAFHitMsgs):\n            query_status = QueryStatus.WAF\n\n        elif getattr(r, "headers", {}).get("cf-mitigated", "").lower() == "challenge":\n            query_status = QueryStatus.WAF\n            error_context = "Cloudflare challenge detected"\n'
+              )
+
+          p.write_text(s, encoding='utf-8')
+          PY
+
+      - name: Validate syntax and CLI options
+        run: |
+          python -m py_compile sherlock_project/sherlock.py
+          python -m sherlock_project.sherlock --help | grep -q -- '--workers'
+          python -m sherlock_project.sherlock --help | grep -q -- '--no-update-check'
+
+      - name: Commit broad hardening batch
+        shell: bash
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add sherlock_project/sherlock.py
+          if ! git diff --staged --quiet; then
+            git commit -m "fix: harden Sherlock against broad upstream issue classes"
+            git push
+          else
+            echo "Broad hardening batch already applied."
+          fi
