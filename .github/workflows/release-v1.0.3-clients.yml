@@ -190,6 +190,21 @@ jobs:
             sherlock.exe --csv --xlsx --folderoutput results target_username
 
           This is a portable client executable. Results are OSINT leads, not attribution.
+          '@ | Set-Content -Path package\re3con-sherlock-windows-x64-v1.0.3\README.txt -Encoding UTF8
+          Compress-Archive -Path package\re3con-sherlock-windows-x64-v1.0.3 -DestinationPath re3con-sherlock-windows-x64-v1.0.3.zip -Force
+
+      - name: Smoke test executable
+        shell: pwsh
+        run: |
+          package\re3con-sherlock-windows-x64-v1.0.3\sherlock.exe --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          package\re3con-sherlock-windows-x64-v1.0.3\sherlock.exe --help | Select-Object -First 20
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: re3con-sherlock-windows-x64-v1.0.3
           path: re3con-sherlock-windows-x64-v1.0.3.zip
           if-no-files-found: error
 
