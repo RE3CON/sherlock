@@ -1,4 +1,6 @@
-﻿# 🔍 SHERLOCK — Multi-Platform OSINT Suite
+<img width="2172" height="724" alt="1000420020" src="https://github.com/user-attachments/assets/f5e2ba39-1a81-4563-81d3-00524298c6e4" />
+
+ # 🔍 SHERLOCK — Multi-Platform OSINT Suite
 
 > **Username Enumeration • Search Engine Intelligence • Corporate Registry Lookup**
 
