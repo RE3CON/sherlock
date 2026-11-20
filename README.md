@@ -6,6 +6,12 @@
 
 ---
 
+## 🌐 Live Website
+
+Try the webapp live: [https://sherlock-98nlef7ie-re3cons-projects.vercel.app](https://sherlock-98nlef7ie-re3cons-projects.vercel.app)
+
+---
+
 ## 📦 Downloads (Windows)
 
 | Application | Description | Download |
@@ -18,12 +24,12 @@
 ## 🚀 Quick Start (Windows)
 
 ### Option 1: Sherlock Advanced (Recommended)
-1. Download `Sherlock Advanced.exe` from [Releases](https://github.com/RE3CON/sherlock/releases/latest)
+1. Download **Sherlock Advanced.exe** from [Releases](https://github.com/RE3CON/sherlock/releases/latest)
 2. Double-click to run — no installation needed
 3. Windows may show SmartScreen warning — click **More info → Run anyway**
 
 ### Option 2: Sherlock (Python-based)
-1. Download `Sherlock.exe` from [Releases](https://github.com/RE3CON/sherlock/releases/latest)
+1. Download **Sherlock.exe** from [Releases](https://github.com/RE3CON/sherlock/releases/latest)
 2. Double-click to run — all dependencies bundled
 
 ### Option 3: Run from Source (Python)
