@@ -1,4 +1,3 @@
-APClips
 Airliners
 Apple Developer
 Apple Discussions
@@ -8,6 +7,7 @@ Chatujme.cz
 Codolio
 DeviantArt
 Discord.bio
+Eintracht Frankfurt Forum
 GeeksforGeeks
 HackerNews
 Hashnode
@@ -27,7 +27,6 @@ SlideShare
 Splice
 Spotify
 Stocktwits
-Trakt
 TryHackMe
 Velomania
 Vero
@@ -43,4 +42,3 @@ mercadolivre
 opennet
 phpRU
 social.tchncs.de
-xHamster
