@@ -1,19 +1,24 @@
+APClips
 Airliners
 Apple Developer
 Apple Discussions
 Archive.org
+Blogger
+BoardGameGeek
 Chatujme.cz
 Codolio
 DeviantArt
 Discord.bio
-Eintracht Frankfurt Forum
 GeeksforGeeks
 HackerNews
 Hashnode
 Hubski
 Instapaper
+Itch.io
+Minecraft
 ObservableHQ
 Odysee
+OurDJTalk
 PCGamer
 Pi-Hole Userspace
 Rarible
@@ -26,7 +31,6 @@ SlideShare
 Splice
 Spotify
 Stocktwits
-Trakt
 TryHackMe
 Velomania
 Vero
@@ -43,3 +47,4 @@ mercadolivre
 opennet
 phpRU
 social.tchncs.de
+xHamster
