@@ -16,10 +16,9 @@ Instapaper
 Minecraft
 ObservableHQ
 Odysee
-OurDJTalk
 PCGamer
 Pi-Hole Userspace
-Pychess
+Rajce.net
 Rarible
 Realmeye
 Reddit
@@ -40,7 +39,6 @@ authorSTREAM
 dailykos
 fixya
 guns.lol
-hunting
 igromania
 interpals
 mercadolivre
