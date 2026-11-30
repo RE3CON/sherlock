@@ -1,8 +1,8 @@
+APClips
 Airliners
 Apple Developer
 Apple Discussions
 Archive.org
-Blogger
 BoardGameGeek
 Chatujme.cz
 Codolio
@@ -13,12 +13,11 @@ HackerNews
 Hashnode
 Hubski
 Instapaper
-Minecraft
 ObservableHQ
 Odysee
 PCGamer
 Pi-Hole Userspace
-Rajce.net
+Pychess
 Rarible
 Realmeye
 Reddit
@@ -39,9 +38,11 @@ authorSTREAM
 dailykos
 fixya
 guns.lol
+hunting
 igromania
 interpals
 mercadolivre
 opennet
 phpRU
 social.tchncs.de
+xHamster
