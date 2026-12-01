@@ -1,23 +1,26 @@
-APClips
 Airliners
+AniWorld
 Apple Developer
 Apple Discussions
 Archive.org
+Blogger
 BoardGameGeek
 Chatujme.cz
 Codolio
 DeviantArt
 Discord.bio
+Eintracht Frankfurt Forum
 GeeksforGeeks
 HackerNews
 Hashnode
 Hubski
 Instapaper
+LiveJournal
+Minecraft
 ObservableHQ
 Odysee
 PCGamer
 Pi-Hole Userspace
-Pychess
 Rarible
 Realmeye
 Reddit
@@ -45,4 +48,3 @@ mercadolivre
 opennet
 phpRU
 social.tchncs.de
-xHamster
