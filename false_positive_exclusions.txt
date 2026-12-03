@@ -3,20 +3,17 @@ AniWorld
 Apple Developer
 Apple Discussions
 Archive.org
-Blogger
 BoardGameGeek
 Chatujme.cz
 Codolio
 DeviantArt
 Discord.bio
-Eintracht Frankfurt Forum
 GeeksforGeeks
+GitHub
 HackerNews
 Hashnode
 Hubski
 Instapaper
-LiveJournal
-Minecraft
 ObservableHQ
 Odysee
 PCGamer
@@ -46,5 +43,4 @@ igromania
 interpals
 mercadolivre
 opennet
-phpRU
 social.tchncs.de
