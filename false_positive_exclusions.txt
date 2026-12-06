@@ -3,7 +3,6 @@ AniWorld
 Apple Developer
 Apple Discussions
 Archive.org
-BoardGameGeek
 Chatujme.cz
 Codolio
 DeviantArt
@@ -25,6 +24,7 @@ Scribd
 SlideShare
 Spotify
 Stocktwits
+Trakt
 TryHackMe
 Velomania
 Vero
