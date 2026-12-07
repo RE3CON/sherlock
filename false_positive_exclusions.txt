@@ -3,6 +3,8 @@ AniWorld
 Apple Developer
 Apple Discussions
 Archive.org
+BabyRu
+BoardGameGeek
 Chatujme.cz
 Codolio
 DeviantArt
@@ -15,6 +17,7 @@ ObservableHQ
 Odysee
 PCGamer
 Pi-Hole Userspace
+Pychess
 Rarible
 Realmeye
 Reddit
@@ -24,14 +27,13 @@ Scribd
 SlideShare
 Spotify
 Stocktwits
-Trakt
 TryHackMe
 Velomania
 Vero
-Wikipedia
 YandexMusic
 authorSTREAM
 dailykos
+eintracht
 fixya
 guns.lol
 hunting
