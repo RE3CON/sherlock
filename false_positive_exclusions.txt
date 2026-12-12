@@ -1,4 +1,3 @@
-APClips
 Airliners
 AniWorld
 Apple Developer
@@ -8,18 +7,19 @@ BoardGameGeek
 Championat
 Chatujme.cz
 Codolio
-DeviantArt
 Discord.bio
-Dribbble
 GeeksforGeeks
 Hashnode
+Houzz
 Hubski
 Instapaper
 Memrise
+Minecraft
 ObservableHQ
 Odysee
 PCGamer
 Pi-Hole Userspace
+Rajce.net
 Rarible
 Realmeye
 Reddit
@@ -46,4 +46,3 @@ mercadolivre
 opennet
 phpRU
 social.tchncs.de
-xHamster
