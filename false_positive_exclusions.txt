@@ -1,17 +1,14 @@
-APClips
 Airliners
 AniWorld
 Apple Developer
 Apple Discussions
 Archive.org
-Audiojungle
-BoardGameGeek
+BabyRu
 Championat
 Chatujme.cz
 Codolio
 DeviantArt
 Discord.bio
-Eintracht Frankfurt Forum
 GeeksforGeeks
 Hashnode
 Hubski
@@ -30,6 +27,7 @@ Scribd
 SlideShare
 Spotify
 Stocktwits
+Trakt
 TryHackMe
 Velomania
 Vero
@@ -46,4 +44,3 @@ mercadolivre
 opennet
 phpRU
 social.tchncs.de
-xHamster
