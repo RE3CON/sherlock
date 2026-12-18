@@ -4,7 +4,7 @@ AniWorld
 Apple Developer
 Apple Discussions
 Archive.org
-BabyRu
+BoardGameGeek
 Championat
 Chatujme.cz
 Codolio
@@ -14,7 +14,6 @@ GeeksforGeeks
 Hashnode
 Hubski
 Instapaper
-Itch.io
 Memrise
 Minecraft
 ObservableHQ
@@ -47,4 +46,3 @@ mercadolivre
 opennet
 phpRU
 social.tchncs.de
-xHamster
