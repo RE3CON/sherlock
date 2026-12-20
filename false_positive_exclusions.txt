@@ -4,7 +4,8 @@ AniWorld
 Apple Developer
 Apple Discussions
 Archive.org
-BoardGameGeek
+BabyRu
+Blogger
 Championat
 Chatujme.cz
 Codolio
@@ -16,6 +17,7 @@ Hubski
 Instapaper
 Kongregate
 Memrise
+Minecraft
 ObservableHQ
 Odysee
 PCGamer
