@@ -1,23 +1,18 @@
-APClips
 Airliners
 AniWorld
 Apple Developer
 Apple Discussions
 Archive.org
-BabyRu
-Blogger
 Championat
 Chatujme.cz
 Codolio
 DeviantArt
 Discord.bio
-GeeksforGeeks
 Hashnode
 Hubski
 Instapaper
 Kongregate
 Memrise
-Minecraft
 ObservableHQ
 Odysee
 PCGamer
@@ -33,9 +28,9 @@ Spotify
 Stocktwits
 Trakt
 TryHackMe
+Velog
 Velomania
 Vero
-Wikipedia
 YandexMusic
 authorSTREAM
 dailykos
@@ -45,7 +40,7 @@ hunting
 igromania
 interpals
 mercadolivre
+nnRU
 opennet
 phpRU
 social.tchncs.de
-xHamster
