@@ -4,13 +4,13 @@ AniWorld
 Apple Developer
 Apple Discussions
 Archive.org
+BabyRu
 BoardGameGeek
 Championat
 Chatujme.cz
 Codolio
 DeviantArt
 Discord.bio
-F3.cool
 GeeksforGeeks
 Hashnode
 Hubski
@@ -21,7 +21,6 @@ ObservableHQ
 Odysee
 PCGamer
 Pi-Hole Userspace
-Pornhub
 Rarible
 Realmeye
 Reddit
@@ -48,3 +47,4 @@ mercadolivre
 opennet
 phpRU
 social.tchncs.de
+xHamster
