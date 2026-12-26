@@ -4,7 +4,7 @@ AniWorld
 Apple Developer
 Apple Discussions
 Archive.org
-BabyRu
+Blogger
 BoardGameGeek
 Championat
 Chatujme.cz
@@ -16,6 +16,7 @@ Hashnode
 Hubski
 Instapaper
 Kongregate
+LushStories
 Memrise
 ObservableHQ
 Odysee
